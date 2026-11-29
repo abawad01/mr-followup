@@ -515,7 +515,7 @@ input[type=range]{accent-color:var(--accent)}
       </div>
       <div class="rpCtlRow">
         <label hidden>Report<select id="rpType"><option value="exec">Monthly report (management)</option><option value="dept">Department scorecard</option><option value="impact">Audit impact report</option><option value="heat">Standards heatmap</option><option value="quarter">Quarterly report</option></select></label>
-        <label id="rpQL" hidden>Quarter<select id="rpQ"></select></label>
+        <label id="rpQL" hidden>Quarter<select id="rpQ"></select></label><label id="rpSL" hidden>Sample %<input type="number" id="rpSmp" min="1" max="100" style="width:70px"></label><button class="btn" id="rpReS" hidden title="Pick a different random sample">↻ New sample</button>
         <label id="rpPerL">Period<select id="rpPer"><option value="month">Whole month</option><option value="week">One week</option><option value="custom">From date – to date</option></select></label>
         <label id="rpMonthL">Month<select id="rpMonth"></select></label>
         <label id="rpWeekL" hidden>Week (Sun–Sat)<select id="rpWeek"></select></label>
@@ -3352,9 +3352,14 @@ const qP2=(n,d)=>d?(Math.round(n/d*10000)/100).toFixed(2)+'%':'—';
 const qP1=(n,d)=>d?(Math.round(n/d*1000)/10).toFixed(1)+'%':'—';
 const qDisc=m=>{let best=null;for(const x of Object.values(S.exclLog||{})){const v=x.keptByM&&x.keptByM[m];if(v!=null&&(best==null||v>best))best=v}return best};
 const V=(id,def)=>{const e=ED[id];return e&&e.t!=null&&e.t!==''?e.t:String(def)};
-function qData(y,q){const P=qPool(),M=qMonths(y,q),inM=m=>P.filter(a=>a.dis.startsWith(m)),QA=P.filter(a=>M.includes(a.dis.slice(0,7)));
+/* quarterly sample: a fixed share of each month's audited files, picked by a seeded hash so the same files stay picked between renders */
+const qPct=()=>{const v=+(S.settings.qSample??10);return v>0&&v<=100?v:10};
+const qHash=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+function qSample(L){const p=qPct();if(p>=100||!L.length)return L;const k=Math.max(1,Math.round(L.length*p/100)),sd=String(S.settings.qSeed||1);
+  return L.map(a=>[qHash(sd+'|'+a.fileNo+'|'+a.dis+'|'+(a.type||'')),a]).sort((x,y)=>x[0]-y[0]).slice(0,k).map(x=>x[1])}
+function qData(y,q){const P=qPool(),M=qMonths(y,q),allM=m=>P.filter(a=>a.dis.startsWith(m)),SM={},inM=m=>SM[m]||(SM[m]=qSample(allM(m))),QA=M.flatMap(inM);
   const st=L=>{const c=L.filter(a=>auditStatus(a)==='Complete'),fx=c.filter(isFixed).length,first=c.length-fx;return {tot:L.length,first,inc:L.length-first,fixed:fx,comp:c.length,del:L.length-c.length}};
-  const t2=M.map(m=>{const d=qDisc(m),n=inM(m).length;return {m,disc:d,rev:d,smp:d?Math.round(n/d*100)+'%':'—',n}});
+  const t2=M.map(m=>{const n=allM(m).length,d=qDisc(m)??(n||null);return {m,disc:d,rev:n||null,smp:qPct()+'%',n:inM(m).length}});
   const t3=M.map(m=>({m,...st(inM(m))})),tt=st(QA);
   const full=L=>L.filter(a=>!isQuick(a)&&a.sc);
   const t4=QROWS.del.map(([lab,def])=>{const CI=qCI('del',lab,def);const vals=M.map(m=>qComp(full(inM(m)),CI,[0,1,2]));const ok=vals.filter(v=>v[1]);return {lab,vals,avg:ok.length?Math.round(ok.reduce((s,v)=>s+v[0]/v[1]*100,0)/ok.length)+'%':'—',ci:CI}});
@@ -3381,8 +3386,8 @@ function rQuarter(qs){const [y,qq]=qs.split('-Q'),q=+qq,D=qData(y,q),MN=D.M.map(
   <h2>Introduction</h2><table><tr><td style="width:120px"><b>Audit Period:</b></td><td>${N('q_per',MN.join('- '))}</td></tr><tr><td><b>Report Date:</b></td><td>${N('q_date',fmtDMY(isoDay(new Date())))}</td></tr></table>
   <h2>1st Section: Delinquent Medical Record Quarterly Report</h2>
   <table>${band('File Review Details:')}<tr>${th('Month')}${th('No of Discharge')}${th('No of reviewed Files')}${th(`Q${q} Audit Sample`)}</tr>${D.t2.map((r,i)=>`<tr><td>${MN[i]}</td><td class="r">${N(`q2_disc_${r.m}`,r.disc??'')}</td><td class="r">${N(`q2_rev_${r.m}`,r.rev??'')}</td><td class="r">${N(`q2_smp_${r.m}`,r.smp)}</td></tr>`).join('')}
-   <tr><td><b>Total</b></td><td class="r">${N('q2_disc_t',sum('disc')||'')}</td><td class="r">${N('q2_rev_t',sum('rev')||'')}</td><td class="r">${N('q2_smp_t',sum('disc')?Math.round(D.tt.tot/sum('disc')*100)+'%':'—')}</td></tr></table>
-  ${disc?`<p class="rpNote">No of Discharge comes from the Grid files you loaded (Data → Prepare discharge list, or Excluded files log). Months without a Grid are empty: load the Grid, or type the number in edit mode.</p>`:''}
+   <tr><td><b>Total</b></td><td class="r">${N('q2_disc_t',sum('disc')||'')}</td><td class="r">${N('q2_rev_t',sum('rev')||'')}</td><td class="r">${N('q2_smp_t',qPct()+'%')}</td></tr></table>
+  <p class="rpNote">Every table below uses a ${qPct()}% sample of each month's audited files (change it in Sample %, or press ↻ New sample to pick other files). No of Discharge comes from the Grid files you loaded; months without a Grid show the reviewed count. You can type any number in edit mode.</p>
   <table>${band(`Medical Record Analysis Report ${QORD[q-1]} Quarter -${y} (Quantitative)`)}<tr>${['Month','Total Of Reviewed Files','Complete Files Upon Discharge','Incomplete Files upon discharge','Completed Files After Reminder','Total Of Completed Files','Delinquent Files','Complete Files Upon Discharge%','Total Of Delinquent Files %','Total Of Completed Files %'].map(th).join('')}</tr>
    ${[...D.t3.map((r,i)=>[MN[i],r,r.m]),['Total',D.tt,'t']].map(([l,r,k])=>`<tr${k==='t'?' style="font-weight:700"':''}><td>${l}</td>${['tot','first','inc','fixed','comp','del'].map(f=>`<td class="r">${N(`q3_${f}_${k}`,r[f])}</td>`).join('')}<td class="r">${N(`q3_pf_${k}`,qP2(r.first,r.tot))}</td><td class="r">${N(`q3_pd_${k}`,qP2(r.del,r.tot))}</td><td class="r">${N(`q3_pc_${k}`,qP2(r.comp,r.tot))}</td></tr>`).join('')}</table>
   <h2 style="text-align:center">MONTHLY PERCENTAGE OF DELINQUENT MEDICAL RECORDS</h2>${chart}
@@ -3424,7 +3429,7 @@ async function qDocx(qs){const [y,qq]=qs.split('-Q'),q=+qq,D=qData(y,q),MN=D.M.m
   wPut(T[1],2,1,V('q_per',MN.join('- ')));wPut(T[1],3,1,V('q_date',fmtDMY(isoDay(new Date()))));
   wPut(T[2],1,3,`Q${q} Audit Sample `);
   let sd=0,sr=0;D.t2.forEach((r,i)=>{const dv=V(`q2_disc_${r.m}`,r.disc??''),rv=V(`q2_rev_${r.m}`,r.rev??'');sd+=+dv||0;sr+=+rv||0;wPut(T[2],2+i,0,MN[i]);wPut(T[2],2+i,1,dv);wPut(T[2],2+i,2,rv);wPut(T[2],2+i,3,V(`q2_smp_${r.m}`,r.smp))});
-  wPut(T[2],5,1,V('q2_disc_t',sd||''));wPut(T[2],5,2,V('q2_rev_t',sr||''));wPut(T[2],5,3,V('q2_smp_t',sd?Math.round(D.tt.tot/sd*100)+'%':'—'));
+  wPut(T[2],5,1,V('q2_disc_t',sd||''));wPut(T[2],5,2,V('q2_rev_t',sr||''));wPut(T[2],5,3,V('q2_smp_t',qPct()+'%'));
   wPut(T[3],0,0,`Medical Record Analysis Report ${QORD[q-1]} Quarter -${y} (Quantitative)`);
   [...D.t3.map((r,i)=>[MN[i],r,r.m]),['Total',D.tt,'t']].forEach(([l,r,k],i)=>{const row=2+i;wPut(T[3],row,0,l);['tot','first','inc','fixed','comp','del'].forEach((f,j)=>wPut(T[3],row,1+j,V(`q3_${f}_${k}`,r[f])));
     wPut(T[3],row,7,V(`q3_pf_${k}`,qP2(r.first,r.tot)));wPut(T[3],row,8,V(`q3_pd_${k}`,qP2(r.del,r.tot)));wPut(T[3],row,9,V(`q3_pc_${k}`,qP2(r.comp,r.tot)))});
@@ -3473,7 +3478,7 @@ function fillCtl(){const ms=months(),sel=$r('#rpMonth'),cur=sel.value;const st0=
   if(per==='week'&&sel.value){const m=sel.value,wv=$r('#rpWeek').value;const W=[];let w=wkStart(m+'-01'),i=1;while(w<=mEnd(m)){W.push([w,`Week ${i} · ${rngL(w,dAdd(w,6))}`]);w=dAdd(w,7);i++}
     $r('#rpWeek').innerHTML=W.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');if(W.some(x=>x[0]===wv))$r('#rpWeek').value=wv}
   if(per==='custom'&&sel.value){if(!$r('#rpD1').value)$r('#rpD1').value=sel.value+'-01';if(!$r('#rpD2').value)$r('#rpD2').value=mEnd(sel.value)}
-  const qt=$r('#rpType').value==='quarter';$r('#rpQL').hidden=!qt;$r('#rpQMap').hidden=!qt;$r('#rpWord').hidden=!qt;$r('#rpTyL').hidden=qt;
+  const qt=$r('#rpType').value==='quarter';$r('#rpQL').hidden=!qt;$r('#rpQMap').hidden=!qt;$r('#rpWord').hidden=!qt;$r('#rpSL').hidden=!qt;$r('#rpReS').hidden=!qt;$r('#rpSmp').value=qPct();$r('#rpTyL').hidden=qt;
   if(qt){['#rpPerL','#rpMonthL','#rpWeekL','#rpD1L','#rpD2L','#rpTrBox','#rpSpanL','#rpFromL','#rpDeptL'].forEach(x=>$r(x).hidden=true);
     const L=qList(),cv=$r('#rpQ').value||(S.settings.rp||{}).rpQ,now=isoDay(new Date()),curQ=`${now.slice(0,4)}-Q${Math.ceil(+now.slice(5,7)/3)}`;$r('#rpQ').innerHTML=L.map(x=>{const [y,q]=x.split('-Q');return `<option value="${x}">Q${q} ${y} (${QMON[q*3-3].slice(0,3)}–${QMON[q*3-1].slice(0,3)})${x===curQ?' · in progress':''}</option>`}).join('');
     $r('#rpQ').value=L.includes(cv)?cv:(L.find(x=>x<curQ)||L[0]||'');if(!$r('#rpQMap').dataset.done){$r('#rpQMap').dataset.done=1;qMapUI()}}}
@@ -3494,6 +3499,8 @@ function persist(){S.settings.rp=Object.assign(S.settings.rp||{},{rpType:$r('#rp
 $r('#rpTeam').addEventListener('input',e=>{if(e.target.id==='rpTmName')$('#tmName').value=e.target.value});
 $r('#rpTeam').addEventListener('click',e=>{if(e.target.id==='rpTeamOff')$('#tmClose').click()});
 $r('#rpQ').addEventListener('change',()=>{closePop();S.settings.rp=Object.assign(S.settings.rp||{},{rpQ:$r('#rpQ').value});save();renderReports()});
+$r('#rpSmp').addEventListener('change',e=>{const v=Math.round(+e.target.value);if(!(v>=1&&v<=100)){e.target.value=qPct();toast('Sample must be 1–100%');return}S.settings.qSample=v;save();renderReports()});
+$r('#rpReS').addEventListener('click',()=>{S.settings.qSeed=(+S.settings.qSeed||1)+1;save();renderReports();toast('New sample picked')});
 $r('#rpQMap').addEventListener('change',e=>{if(e.target.id==='qTg'||e.target.id==='qTr'){S.settings[e.target.id==='qTg'?'qTarget':'qTrigger']=+e.target.value||0;save();renderReports();return}
   const k=e.target.dataset.qm;if(!k)return;const sels=[...$r('#rpQMap').querySelectorAll('select')].filter(x=>x.dataset.qm===k);S.settings.qMap=S.settings.qMap||{};S.settings.qMap[k]=sels.map(x=>x.value).filter(Boolean).join('|');save();renderReports()});
 $r('#rpWord').addEventListener('click',async()=>{const qs=$r('#rpQ').value;if(!qs)return;const b=$r('#rpWord');b.disabled=true;b.textContent='Building…';
