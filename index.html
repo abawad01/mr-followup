@@ -535,7 +535,7 @@ input[type=range]{accent-color:var(--accent)}
       </div>
       <div class="rpBar">
         <button type="button" class="btn" id="rpEdit">Edit numbers &amp; text</button>
-        <button type="button" class="btn primary" id="rpWord" hidden>Export to Word</button>
+        <button type="button" class="btn primary" id="rpWord" hidden>Export to Word</button><button type="button" class="btn" id="rpSmpX" hidden title="The files picked for this sample, as an Excel list">Export sample to Excel</button>
         <button type="button" class="btn primary" id="rpPrint">Print / Save as PDF</button>
         <button type="button" class="btn" id="rpCopy">Copy for Word / email</button>
         <button type="button" class="btn" id="rpReset" hidden>Remove my edits</button>
@@ -3369,7 +3369,7 @@ function qData(y,q){const P=qPool(),M=qMonths(y,q),allM=m=>P.filter(a=>a.dis.sta
   const DD={};for(const a of FQ)(DD[a.dept||'—']=DD[a.dept||'—']||[]).push(a);
   const dept=Object.entries(DD).sort((a,b)=>b[1].length-a[1].length).map(([d,L])=>({d,n:L.length,v:QROWS.dept.map(([lab,def])=>qComp(L,qCI('dept',lab,def),[0,1,2]))}));
   const em=+M[2].slice(5,7),chart=[];for(let i=1;i<=em;i++){const m=`${y}-${String(i).padStart(2,'0')}`,x=st(inM(m));if(x.tot)chart.push({m,v:x.del/x.tot})}
-  return {y,q,M,t2,t3,tt,t4,t5,t6,dept,chart,QA,FQ}}
+  return {y,q,M,t2,t3,tt,t4,t5,t6,dept,chart,QA,FQ,SM,allM}}
 function qTitle(y,q){return `MEDICAL RECORD REPORT ${QORD[q-1]} QUARTER ${y}`}
 /* the HTML preview: every number can be edited and the Word export uses the edited value */
 function rQuarter(qs){const [y,qq]=qs.split('-Q'),q=+qq,D=qData(y,q),MN=D.M.map(m=>QMON[+m.slice(5,7)-1]);const tg=+(S.settings.qTarget??10),tr=+(S.settings.qTrigger??15);
@@ -3478,7 +3478,7 @@ function fillCtl(){const ms=months(),sel=$r('#rpMonth'),cur=sel.value;const st0=
   if(per==='week'&&sel.value){const m=sel.value,wv=$r('#rpWeek').value;const W=[];let w=wkStart(m+'-01'),i=1;while(w<=mEnd(m)){W.push([w,`Week ${i} · ${rngL(w,dAdd(w,6))}`]);w=dAdd(w,7);i++}
     $r('#rpWeek').innerHTML=W.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');if(W.some(x=>x[0]===wv))$r('#rpWeek').value=wv}
   if(per==='custom'&&sel.value){if(!$r('#rpD1').value)$r('#rpD1').value=sel.value+'-01';if(!$r('#rpD2').value)$r('#rpD2').value=mEnd(sel.value)}
-  const qt=$r('#rpType').value==='quarter';$r('#rpQL').hidden=!qt;$r('#rpQMap').hidden=!qt;$r('#rpWord').hidden=!qt;$r('#rpSL').hidden=!qt;$r('#rpReS').hidden=!qt;$r('#rpSmp').value=qPct();$r('#rpTyL').hidden=qt;
+  const qt=$r('#rpType').value==='quarter';$r('#rpQL').hidden=!qt;$r('#rpQMap').hidden=!qt;$r('#rpWord').hidden=!qt;$r('#rpSmpX').hidden=!qt;$r('#rpSL').hidden=!qt;$r('#rpReS').hidden=!qt;$r('#rpSmp').value=qPct();$r('#rpTyL').hidden=qt;
   if(qt){['#rpPerL','#rpMonthL','#rpWeekL','#rpD1L','#rpD2L','#rpTrBox','#rpSpanL','#rpFromL','#rpDeptL'].forEach(x=>$r(x).hidden=true);
     const L=qList(),cv=$r('#rpQ').value||(S.settings.rp||{}).rpQ,now=isoDay(new Date()),curQ=`${now.slice(0,4)}-Q${Math.ceil(+now.slice(5,7)/3)}`;$r('#rpQ').innerHTML=L.map(x=>{const [y,q]=x.split('-Q');return `<option value="${x}">Q${q} ${y} (${QMON[q*3-3].slice(0,3)}–${QMON[q*3-1].slice(0,3)})${x===curQ?' · in progress':''}</option>`}).join('');
     $r('#rpQ').value=L.includes(cv)?cv:(L.find(x=>x<curQ)||L[0]||'');if(!$r('#rpQMap').dataset.done){$r('#rpQMap').dataset.done=1;qMapUI()}}}
@@ -3499,6 +3499,19 @@ function persist(){S.settings.rp=Object.assign(S.settings.rp||{},{rpType:$r('#rp
 $r('#rpTeam').addEventListener('input',e=>{if(e.target.id==='rpTmName')$('#tmName').value=e.target.value});
 $r('#rpTeam').addEventListener('click',e=>{if(e.target.id==='rpTeamOff')$('#tmClose').click()});
 $r('#rpQ').addEventListener('change',()=>{closePop();S.settings.rp=Object.assign(S.settings.rp||{},{rpQ:$r('#rpQ').value});save();renderReports()});
+/* the sampled files as an Excel list, so the report's sample can be shown on request */
+$r('#rpSmpX').addEventListener('click',()=>{const qs=$r('#rpQ').value;if(!qs){toast('No quarter selected');return}const [y,qq]=qs.split('-Q'),q=+qq,D=qData(y,q),pct=qPct();
+  const res=a=>{const st=auditStatus(a);return st==='Complete'?(isFixed(a)?'Completed after reminder':'Complete upon discharge'):st==='Delinquent'?'Delinquent':`Delinquent (${st})`};
+  const miss=a=>{if(!a.sc||isQuick(a))return '';const o=[];S.criteria.forEach((c,i)=>{const x=a.sc.slice(i*3,i*3+3);if(x.includes('0'))o.push(c)});return o.join('; ')};
+  const sum=[[qTitle(y,q)],['Quarter',`Q${q} ${y}`],['Sample %',pct/100],['Sample ID',String(S.settings.qSeed||1)],['Exported',fmtDMY(isoDay(new Date()))],[],['Month','Audited files','Files in sample']];
+  let ta=0,ts=0;D.M.forEach(m=>{const n=D.allM(m).length,k=(D.SM[m]||[]).length;ta+=n;ts+=k;sum.push([QMON[+m.slice(5,7)-1]+' '+y,n,k])});sum.push(['Total',ta,ts]);
+  const rows=[['#','Month','File No','Admission','Discharge','LOS','Department','Ward','Doctor','Discharge To','Audit type','Auditor','Audit date','Result','Missing standards']];let i=0;
+  for(const m of D.M)for(const a of [...(D.SM[m]||[])].sort((x,z)=>(x.dis||'').localeCompare(z.dis||'')||String(x.fileNo).localeCompare(String(z.fileNo))))
+    rows.push([++i,QMON[+m.slice(5,7)-1]+' '+y,a.fileNo||'',a.adm||'',a.dis||'',losOf(a)??'',a.dept||'',a.ward||'',a.doc||'',a.dischargeTo||'',isQuick(a)?'Quick':'Full',a.auditor||'',a.auditDate||'',res(a),miss(a)]);
+  if(i===0){toast('No files in this sample');return}
+  const wb=XLSX.utils.book_new(),w1=XLSX.utils.aoa_to_sheet(sum);if(w1.B3)w1.B3.z='0%';w1['!cols']=[{wch:28},{wch:14},{wch:16}];
+  const w2=XLSX.utils.aoa_to_sheet(rows);w2['!cols']=[4,12,12,11,11,5,22,16,22,18,10,14,11,24,60].map(n=>({wch:n}));w2['!autofilter']={ref:w2['!ref']};
+  XLSX.utils.book_append_sheet(wb,w1,'Summary');XLSX.utils.book_append_sheet(wb,w2,'Sample');downloadWB(wb,`Quarter_${y}_Q${q}_Sample.xlsx`)});
 $r('#rpSmp').addEventListener('change',e=>{const v=Math.round(+e.target.value);if(!(v>=1&&v<=100)){e.target.value=qPct();toast('Sample must be 1–100%');return}S.settings.qSample=v;save();renderReports()});
 $r('#rpReS').addEventListener('click',()=>{S.settings.qSeed=(+S.settings.qSeed||1)+1;save();renderReports();toast('New sample picked')});
 $r('#rpQMap').addEventListener('change',e=>{if(e.target.id==='qTg'||e.target.id==='qTr'){S.settings[e.target.id==='qTg'?'qTarget':'qTrigger']=+e.target.value||0;save();renderReports();return}
