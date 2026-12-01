@@ -55,6 +55,7 @@ tr.q-active td{background:var(--accent-soft)}
 .p-quick{background:var(--info-soft);color:var(--info)} .p-full{background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
 main{padding-block:20px 48px}
 .tabview{display:grid;gap:18px}
+.agGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:18px;align-items:start}#view-assistant h3{font-size:16px}
 h2{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0;text-wrap:balance}
 h3{font-family:var(--f-display);font-weight:600;font-size:15px;margin:0}
 .lede{color:var(--muted);margin:2px 0 0;max-width:75ch}
@@ -204,6 +205,7 @@ input[type=range]{accent-color:var(--accent)}
     <button role="tab" data-tab="files" id="tab-files">Stalled files <span class="badge" id="navBadge" hidden></span></button>
     <button role="tab" data-tab="audit" id="tab-audit">Audit <span class="badge n" id="auBadge" title="Files waiting to audit" hidden></span></button>
     <button role="tab" data-tab="checks" id="tab-checks">Checks <span class="badge" id="ckBadge" title="Audit entries to review" hidden></span></button>
+    <button role="tab" data-tab="assistant" id="tab-assistant">Assistant <span class="badge" id="agBadge" title="Things the assistant found" hidden></span></button>
     <button role="tab" data-tab="search" id="tab-search">Search</button>
     <button role="tab" data-tab="dashboard" id="tab-dashboard">Dashboard</button>
     <button role="tab" data-tab="reports" id="tab-reports" hidden tabindex="-1">Reports</button>
@@ -375,6 +377,22 @@ input[type=range]{accent-color:var(--accent)}
     </details>
   </section>
 
+  <section id="view-assistant" class="tabview" hidden>
+    <div class="row"><div><h2>Assistant</h2><p class="lede">Seven helpers that do the routine work for you: today's plan, reminder emails, data watch, report checks, month close, changes after sending, and backups. They prepare and point things out; every decision and every number stays yours (Reports → Edit numbers &amp; text).</p></div></div>
+    <div id="agBanner"></div>
+    <div class="agGrid">
+      <div class="panel" id="agToday"></div>
+      <div class="panel" id="agMail"></div>
+    </div>
+    <div class="panel" id="agWatch"></div>
+    <div class="panel" id="agClose"></div>
+    <div class="panel" id="agChecks"></div>
+    <div class="agGrid">
+      <div class="panel" id="agChanges"></div>
+      <div class="panel" id="agBackup"></div>
+    </div>
+    <details class="panel" id="agSet"><summary><b>Assistant settings</b> <span class="small muted">· work days, limits, what each helper does</span></summary><div id="agSetBody"></div></details>
+  </section>
   <section id="view-search" class="tabview" hidden>
     <div><h2>Search files</h2><p class="lede">Find any file you hold: audited, waiting in a worklist, or stalled. Search by file number, patient name, doctor, department or ward, then open a file to see every detail.</p></div>
     <div class="panel" style="padding:12px 16px;display:grid;gap:10px">
@@ -2514,7 +2532,7 @@ $('#qQ').addEventListener('input',renderQueue);$('#qStill').addEventListener('ch
 $('#aFile').addEventListener('change',()=>{if(form.id||form.queueId||form.batch)return;const no=$('#aFile').value.trim();const q=S.queue.find(x=>x.fileNo===no&&(x.type||'full')===auMode);if(!q)return;fillFromQueue(q);$('#auMsg').textContent='Found in the worklist. Details filled in.';renderQueue()});
 
 /* ---------- shell ---------- */
-const TABS=['files','audit','checks','search','dashboard','reports','doctors','data','guide'];let cur='files';
+const TABS=['files','audit','checks','assistant','search','dashboard','reports','doctors','data','guide'];let cur='files';
 function go(t){if(!TABS.includes(t))t='files';cur=t;TABS.forEach(x=>{$('#view-'+x).hidden=x!==t;$('#tab-'+x).setAttribute('aria-selected',x===t)});try{if(location.hash!=='#'+t)history.replaceState(null,'','#'+t)}catch(e){}renderAll();scrollTo(0,0);if(t==='search')setTimeout(()=>$('#sQ').focus(),50)}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
@@ -2594,7 +2612,7 @@ function initArch(){if(!$('#arPanel')||initArch.done)return;initArch.done=1;
 
 function renderAll(){try{sweepArchive()}catch(e){console.error(e)}indexFu();$('#sampleBanner').hidden=!S.sample;renderFiles();
   const nq=S.queue.length;$('#auBadge').hidden=!nq;$('#auBadge').textContent=nq;
-  if(cur==='audit'){renderQueue();renderAudits()}if(cur==='checks'&&typeof renderChecks==='function')renderChecks();if(typeof ckBadge==='function')ckBadge();if(cur==='search'){const keep=sSel;renderSearch();if(keep&&keep.kind==='audit'){const r=sPool.find(x=>x.kind==='audit'&&x.a===keep.a);if(r)showFile(r,true)}}if(cur==='dashboard')renderDash();if(cur==='reports'&&window.renderReports)renderReports();if(cur==='doctors')renderDoctors();if(cur==='data')renderData();if(cur==='guide')renderFlow()}
+  if(cur==='audit'){renderQueue();renderAudits()}if(cur==='checks'&&typeof renderChecks==='function')renderChecks();if(typeof ckBadge==='function')ckBadge();if(cur==='assistant'&&typeof renderAssistant==='function')renderAssistant();if(typeof agBadge==='function')agBadge();if(cur==='search'){const keep=sSel;renderSearch();if(keep&&keep.kind==='audit'){const r=sPool.find(x=>x.kind==='audit'&&x.a===keep.a);if(r)showFile(r,true)}}if(cur==='dashboard')renderDash();if(cur==='reports'&&window.renderReports)renderReports();if(cur==='doctors')renderDoctors();if(cur==='data')renderData();if(cur==='guide')renderFlow()}
 $('#dPct').value=S.settings.samplePct||100;
 rebuildDoctors();indexFu();auMode=S.settings.auMode==='quick'?'quick':'full';setMode(auMode);(async()=>{const imp=await checkImportLink();go(imp?'files':(location.hash.slice(1)||'files'))})();
 setTimeout(()=>notifyNow(false),1500);
@@ -3667,9 +3685,10 @@ function xlsxStyled(sheets){const enc=t=>new TextEncoder().encode(t),xe=v=>Strin
   add('/xl/styles.xml',styles);sheets.forEach((s,i)=>add(`/xl/worksheets/sheet${i+1}.xml`,sheetXml(s)));
   try{XLSX.CFB.utils.cfb_del(z,'/Sh33tJ5')}catch(e){}
   return XLSX.CFB.write(z,{fileType:'zip',type:'array',compression:true})}
-$r('#rpSmpX').addEventListener('click',()=>{const t=$r('#rpType').value,kt=t.startsWith('k_');let y,q,D,TITLE,FN,PL;const pct=qPct();
-  if(kt){const m=$r('#rpKM').value;if(!m)return;y=m.slice(0,4);const L=qPool().filter(a=>a.dis.startsWith(m));D={M:[m],SM:{[m]:qSample(L)},allM:()=>L};TITLE=`${KR[t.slice(2)].t.toUpperCase()} — ${kLong[+m.slice(5,7)-1].toUpperCase()} ${y}`;FN=`KPI_Sample_${m}.xlsx`;PL=['Month',`${kLong[+m.slice(5,7)-1]} ${y}`]}
-  else{const qs=$r('#rpQ').value;if(!qs){toast('No quarter selected');return}const [yy,qq]=qs.split('-Q');y=yy;q=+qq;D=qData(y,q);TITLE=qTitle(y,q);FN=`Quarter_${y}_Q${q}_Sample.xlsx`;PL=['Quarter',`Q${q} ${y}`]}
+/* the sample as a styled Excel: t='k_xx' with v=month, or t='quarter' with v='2026-Q3'; returns {bytes,FN} or null */
+function sampleBuild(t,v){const kt=t.startsWith('k_');let y,q,D,TITLE,FN,PL;const pct=qPct();
+  if(kt){const m=v;if(!m)return null;y=m.slice(0,4);const L=qPool().filter(a=>a.dis.startsWith(m));D={M:[m],SM:{[m]:qSample(L)},allM:()=>L};TITLE=`${KR[t.slice(2)].t.toUpperCase()} — ${kLong[+m.slice(5,7)-1].toUpperCase()} ${y}`;FN=`KPI_Sample_${m}.xlsx`;PL=['Month',`${kLong[+m.slice(5,7)-1]} ${y}`]}
+  else{const qs=v;if(!qs)return null;const [yy,qq]=qs.split('-Q');y=yy;q=+qq;D=qData(y,q);TITLE=qTitle(y,q);FN=`Quarter_${y}_Q${q}_Sample.xlsx`;PL=['Quarter',`Q${q} ${y}`]}
   const res=a=>{const st=auditStatus(a);return st==='Complete'?(isFixed(a)?'Completed after reminder':'Complete upon discharge'):st==='Delinquent'?'Delinquent':`Delinquent (${st})`};
   const resS=t=>t==='Complete upon discharge'?5:t==='Completed after reminder'?6:7;
   const miss=a=>{if(!a.sc||isQuick(a))return '';const o=[];S.criteria.forEach((c,i)=>{const x=a.sc.slice(i*3,i*3+3);if(x.includes('0'))o.push(c)});return o.join('; ')};
@@ -3678,20 +3697,21 @@ $r('#rpSmpX').addEventListener('click',()=>{const t=$r('#rpType').value,kt=t.sta
   const rows=[[[`${TITLE} — AUDIT SAMPLE ${pct}%`,2],...Array(W-1).fill(['',2])],HD.map(h=>[h,1])];let i=0;
   for(const m of D.M)for(const a of [...(D.SM[m]||[])].sort((x,z)=>(x.dis||'').localeCompare(z.dis||'')||String(x.fileNo).localeCompare(String(z.fileNo)))){const r=res(a),ms=miss(a);
     rows.push([[++i,3],[QMON[+m.slice(5,7)-1]+' '+y,3],[String(a.fileNo||''),3],[ser(a.adm),4],[ser(a.dis),4],[losOf(a)??'',3],[a.dept||'',3],[a.ward||'',3],[a.doc||'',3],[a.dischargeTo||'',3],[isQuick(a)?'Quick':'Full',3],[a.auditor||'',3],[ser(a.auditDate),4],[r,resS(r)],[ms,ms?13:8]])}
-  if(i===0){toast('No files in this sample');return}
+  if(i===0)return null;
   const sum=[[[TITLE,9]],null,[[PL[0],10],[PL[1],11]],[['Sample %',10],[pct/100,12]],[['Sample ID',10],[String(S.settings.qSeed||1),11]],[['Exported',10],[fmtDMY(isoDay(new Date())),11]],null,[['Month',1],['Audited files',1],['Files in sample',1]]];
   let ta=0,ts=0;D.M.forEach(m=>{const n=D.allM(m).length,k=(D.SM[m]||[]).length;ta+=n;ts+=k;sum.push([[QMON[+m.slice(5,7)-1]+' '+y,3],[n,3],[k,3]])});sum.push([['Total',10],[ta,14],[ts,14]]);
   const bytes=xlsxStyled([{name:'Summary',rows:sum,cols:[30,16,16],heights:{1:24,8:30}},
     {name:'Sample',rows,cols:[5,15,12,12,12,6,24,16,44,26,11,14,12,26,60],heights:{1:26,2:39},merges:[`A1:${String.fromCharCode(64+W)}1`],freeze:3,filter:`A2:${String.fromCharCode(64+W)}${i+2}`,active:true}]);
-  saveFile(FN,new Blob([bytes],{type:XLSXM}),XLSXM)});
+  return {bytes,FN}}
+$r('#rpSmpX').addEventListener('click',()=>{const t=$r('#rpType').value,r=sampleBuild(t,t.startsWith('k_')?$r('#rpKM').value:$r('#rpQ').value);if(!r){toast('No files in this sample');return}saveFile(r.FN,new Blob([r.bytes],{type:XLSXM}),XLSXM)});
 $r('#rpSmp').addEventListener('change',e=>{const v=Math.round(+e.target.value);if(!(v>=1&&v<=100)){e.target.value=qPct();toast('Sample must be 1–100%');return}S.settings.qSample=v;save();renderReports()});
 $r('#rpReS').addEventListener('click',()=>{S.settings.qSeed=(+S.settings.qSeed||1)+1;save();renderReports();toast('New sample picked')});
 $r('#rpQMap').addEventListener('change',e=>{if(e.target.id==='qTg'||e.target.id==='qTr'){S.settings[e.target.id==='qTg'?'qTarget':'qTrigger']=+e.target.value||0;save();renderReports();return}
   const k=e.target.dataset.qm;if(!k)return;const sels=[...$r('#rpQMap').querySelectorAll('select')].filter(x=>x.dataset.qm===k);S.settings.qMap=S.settings.qMap||{};S.settings.qMap[k]=sels.map(x=>x.value).filter(Boolean).join('|');save();renderReports()});
 $r('#rpWord').addEventListener('click',async()=>{const t=$r('#rpType').value,b=$r('#rpWord');
-  if(t.startsWith('k_')){const id=t.slice(2),m=$r('#rpKM').value;if(!m)return;b.disabled=true;b.textContent='Building…';try{const bytes=await kDocx(id,m);await saveFile(`${KR[id].file}_${m}.docx`,new Blob([bytes],{type:DOCXM}),DOCXM)}catch(err){toast('Word export failed: '+err.message)}finally{b.disabled=false;b.textContent='Export to Word'}return}
+  if(t.startsWith('k_')){const id=t.slice(2),m=$r('#rpKM').value;if(!m)return;b.disabled=true;b.textContent='Building…';try{const bytes=await kDocx(id,m);if(await saveFile(`${KR[id].file}_${m}.docx`,new Blob([bytes],{type:DOCXM}),DOCXM)!==false)snap('k',id,m)}catch(err){toast('Word export failed: '+err.message)}finally{b.disabled=false;b.textContent='Export to Word'}return}
   const qs=$r('#rpQ').value;if(!qs)return;b.disabled=true;b.textContent='Building…';
-  try{const bytes=await qDocx(qs);const [y,q]=qs.split('-Q');await saveFile(`Medical_Record_Report_Quarter_${y}_Q${q}.docx`,new Blob([bytes],{type:DOCXM}),DOCXM)}catch(err){toast('Word export failed: '+err.message)}finally{b.disabled=false;b.textContent='Export to Word'}});
+  try{const bytes=await qDocx(qs);const [y,q]=qs.split('-Q');if(await saveFile(`Medical_Record_Report_Quarter_${y}_Q${q}.docx`,new Blob([bytes],{type:DOCXM}),DOCXM)!==false)snap('q',null,qs)}catch(err){toast('Word export failed: '+err.message)}finally{b.disabled=false;b.textContent='Export to Word'}});
 $r('#rpCards').addEventListener('click',e=>{const b=e.target.closest('button[data-rp]');if(!b)return;$r('#rpType').value=b.dataset.rp;closePop();persist();renderReports()});
 ['rpSpan','rpFrom'].forEach(id=>$r('#'+id).addEventListener('change',()=>{closePop();S.settings.rp=Object.assign(S.settings.rp||{},{rpSpan:$r('#rpSpan').value});save();renderReports()}));
 ['rpType','rpMonth','rpTy','rpDept','rpFmt','rpMin','rpPer','rpWeek','rpD1','rpD2','rpTrFrom','rpTrTo','rpTrBy'].forEach(id=>$r('#'+id).addEventListener('change',()=>{closePop();persist();renderReports()}));
@@ -3718,7 +3738,246 @@ $r('#rpDoc').addEventListener('click',e=>{const f=e.target.closest('.fig');if(!f
     if(b.dataset.a==='reset'){delete ED[id];saveEd();closePop();renderReports();return}if(b.dataset.a==='ok')apply()});
   inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();apply()}if(ev.key==='Escape')closePop()})});
 document.addEventListener('click',e=>{if(POP&&!POP.contains(e.target))closePop()});
+/* ---------- API for the Assistant tab: reports built outside the Reports screen, each with its own edits ---------- */
+function withKeyS(key,fn){const k0=KEY,e0=ED;KEY=key;ED=(S.repEdits||{})[key]||{};try{return fn()}finally{KEY=k0;ED=e0}}
+async function withKey(key,fn){const k0=KEY,e0=ED;KEY=key;ED=(S.repEdits||{})[key]||{};try{return await fn()}finally{KEY=k0;ED=e0}}
+const kKey=(id,m)=>'k_'+id+'|'+m.slice(0,4),qKey=qs=>'quarter|'+qs;
+const qOf=m=>`${m.slice(0,4)}-Q${Math.ceil(+m.slice(5,7)/3)}`;
+/* what a report shows right now, month by month (after your edits) */
+function kVals(id,m){return withKeyS(kKey(id,m),()=>{const D=kData(id,m),o={};D.rows.forEach(r=>{if(r.n!==''||r.d!=='')o[r.key]={n:String(r.n),d:String(r.d),r:String(r.r),src:r.src}});return o})}
+function kRaw(id,m){const a=kCalcApp(id,m);return a?{n:a.n,d:a.d}:null}
+function qVals(qs){return withKeyS(qKey(qs),()=>{const [y,q]=qs.split('-Q');const D=qData(y,+q),o={};
+  D.t3.forEach(r=>{o[r.m]={};['tot','first','inc','fixed','comp','del'].forEach(f=>o[r.m][f]=String(V(`q3_${f}_${r.m}`,r[f])))});return o})}
+function qRaw(qs){const [y,q]=qs.split('-Q');const D=qData(y,+q),o={};D.t3.forEach(r=>{o[r.m]={tot:r.tot,first:r.first,inc:r.inc,fixed:r.fixed,comp:r.comp,del:r.del}});return o}
+/* edits you typed in a report that differ from what the app works out */
+function editsOf(key){const E=(S.repEdits||{})[key]||{},out=[];for(const id in E){const o=E[id];if(o&&o.t!=null)out.push({id,t:o.t})}return out}
+/* snapshot of what was sent, so later changes can be spotted */
+function snap(kind,id,v){S.agSnap=S.agSnap||{};const at=isoDay(new Date());
+  if(kind==='k')S.agSnap['k|'+id+'|'+v]={kind,id,m:v,at,vals:kVals(id,v)};else S.agSnap['q|'+v]={kind,m:v,at,vals:qVals(v)};save()}
+async function kBytes(id,m){return withKey(kKey(id,m),()=>kDocx(id,m))}
+async function qBytes(qs){return withKey(qKey(qs),()=>qDocx(qs))}
+window.MRA={KR,KORD,kVals,kRaw,qVals,qRaw,editsOf,kKey,qKey,qOf,snap,kBytes,qBytes,sampleBuild,kSmpM,qPool,qList,kLong,QMON,kHandCrit,kUseHist,KHIST,DOCXM,
+  openReport:(t,v)=>{go('reports');const el=$r('#rpType');el.value=t;persist();renderReports();if(t.startsWith('k_')&&v){$r('#rpKM').value=v;renderReports()}if(t==='quarter'&&v){$r('#rpQ').value=v;renderReports()}}};
 })();
+/* ---------- ASSISTANT: seven helpers that do the routine work (plan, emails, data watch, report checks, month close, changes after sending, backups).
+   They only prepare and point things out; nothing is sent or changed without a click. Settings in S.settings.ag, dismissed items in S.agIgn. ---------- */
+(()=>{
+const AGD={on:{today:true,mail:true,watch:true,checks:true,close:true,changes:true,backup:true},work:[0,1,2,3,4],hol:'',target:'',pendDays:5,wlDays:7,gridLag:3,closeDay:7,
+  bkEvery:1,bkKeep:14,mailScope:'mine',pack:{del:true,inc:true,hand:true,vtes:true,vte127:true,quarter:true,sample:true}};
+const ag=()=>{const s=S.settings.ag=S.settings.ag||{};for(const k in AGD)if(s[k]==null)s[k]=JSON.parse(JSON.stringify(AGD[k]));for(const k in AGD.on)if(s.on[k]==null)s.on[k]=true;for(const k in AGD.pack)if(s.pack[k]==null)s.pack[k]=true;return s};
+const ign=()=>(S.agIgn=S.agIgn||{});
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const td=()=>isoDay(new Date());
+const monL=m=>{const M=window.MRA?MRA.kLong:['January','February','March','April','May','June','July','August','September','October','November','December'];return `${M[+m.slice(5,7)-1]} ${m.slice(0,4)}`};
+const monEnd=m=>{const [y,mm]=m.split('-').map(Number);return isoDay(new Date(y,mm,0))};
+const prevM=m=>{let [y,mm]=m.split('-').map(Number);mm--;if(!mm){mm=12;y--}return `${y}-${String(mm).padStart(2,'0')}`};
+const nextDay=d=>addDays(d,1);
+const fmtS=d=>{const x=dt(d);return isNaN(x)?d:x.toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const holSet=()=>new Set(String(ag().hol||'').split(/[\s,;]+/).map(x=>x.trim()).filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)));
+const isWork=d=>{const w=ag().work;return w.includes(dt(d).getDay())&&!holSet().has(d)};
+function workLeft(){const t=td(),end=monEnd(t.slice(0,7));let n=0;for(let d=t;d<=end;d=nextDay(d))if(isWork(d))n++;return n}
+const pill=(c,t)=>`<span class="pill ${c}">${t}</span>`;
+const head=(t,sub,id)=>`<div class="row" style="align-items:baseline"><h3 style="margin:0">${t}</h3>${sub?`<span class="small muted">${sub}</span>`:''}<span class="spacer"></span>${id?`<button class="btn sm" type="button" data-agoff="${id}" title="Turn this helper off (Assistant settings)">Hide</button>`:''}</div>`;
+const off=(id,t)=>`<div class="row"><span class="small muted">${t} is off.</span><button class="btn sm" type="button" data-agon="${id}">Turn on</button></div>`;
+
+/* ---------- Grid coverage: which discharge days no Grid file covers ---------- */
+function gridSpans(){return Object.values(S.exclLog||{}).filter(x=>x&&x.from&&x.to).map(x=>[x.from.slice(0,10),x.to.slice(0,10)]).sort((a,b)=>a[0]<b[0]?-1:1)}
+function gapsIn(from,to){const sp=gridSpans(),out=[];if(!sp.length||from>to)return out;let d=from,start=null;
+  const cov=x=>sp.some(([a,b])=>x>=a&&x<=b);
+  while(d<=to){if(!cov(d)){if(!start)start=d}else if(start){out.push([start,addDays(d,-1)]);start=null}d=nextDay(d)}if(start)out.push([start,to]);return out}
+function gridGaps(){const sp=gridSpans();if(!sp.length)return null;const first=sp[0][0].slice(0,7)+'-01',lim=addDays(td(),-ag().gridLag),from=first<addDays(td(),-400)?addDays(td(),-400):first;return gapsIn(from,lim)}
+
+/* ---------- data watch: things that make a report wrong if left ---------- */
+function watchList(){const g=ag(),I=ign(),L=[];
+  const gaps=gridGaps();
+  if(gaps===null)L.push({key:'nogrid',sev:'low',t:'No Grid file logged yet, so missing discharge days cannot be checked.',a:'Prepare a Grid',go:'data'});
+  else for(const [a,b] of gaps){const n=Math.round((dt(b)-dt(a))/DAY)+1,me=[...new Set([a,b].map(x=>x.slice(0,7)))].map(monEnd).filter(e=>e>=a&&e<=b);
+    L.push({key:`gap|${a}|${b}`,sev:me.length?'high':'med',t:`No Grid covers ${a===b?fmtD(a):`${fmtS(a)} – ${fmtD(b)}`} (${n} day${n>1?'s':''}).${me.length?` This includes ${me.map(fmtS).join(', ')}, the month-end day when still-in-hospital patients are discharged.`:''} Discharges on these days are not in your list or the excluded-files log.`,a:'Load the Grid',go:'data'})}
+  const pend=S.audits.filter(a=>a.pending&&!isOld(a.dis)&&daysSince(known(a.auditDate)?a.auditDate:a.dis)>g.pendDays);
+  if(pend.length)L.push({key:'pend|'+pend.length,sev:'med',t:`${pend.length} audit${pend.length>1?'s are':' is'} still Pending after more than ${g.pendDays} days. Pending files stay out of every report until you finish them.`,a:'Show them',fn:()=>{go('search');const s=$('#sStatus');if(s){s.value='Pending';s.dispatchEvent(new Event('change'))}}});
+  const wl=S.queue.filter(q=>known(q.dis)&&daysSince(q.dis)>g.wlDays);
+  if(wl.length)L.push({key:'wl|'+wl.length,sev:'med',t:`${wl.length} file${wl.length>1?'s':''} in your worklists ${wl.length>1?'were':'was'} discharged more than ${g.wlDays} days ago and not audited yet.`,a:'Open worklist',go:'audit'});
+  const ck=typeof ckCount==='function'?ckCount():0;
+  if(ck)L.push({key:'ck|'+ck,sev:'med',t:`${ck} audit entr${ck>1?'ies contradict':'y contradicts'} another entry (Checks). Fix before sending the month's reports.`,a:'Open Checks',go:'checks'});
+  const ne=mailList().filter(f=>!f.email).length;
+  if(ne)L.push({key:'ne|'+ne,sev:'low',t:`${ne} reminder${ne>1?'s':''} due today ha${ne>1?'ve':'s'} no doctor email.`,a:'Doctors',go:'doctors'});
+  if(!g.on.backup||!bkDirOk){const d=S.lastBackup?daysSince(S.lastBackup):null;if(d==null||d>Math.max(g.bkEvery,1)+1)L.push({key:'bk|'+(S.lastBackup||''),sev:d==null||d>7?'med':'low',t:d==null?'No backup taken yet.':`Last backup ${d} days ago.`,a:'Back up now',fn:()=>$('#bkFile').click()})}
+  return L.filter(x=>!I[x.key])}
+
+/* ---------- reminder emails due today ---------- */
+function mailList(){const all=ag().mailScope==='all';return S.fu.filter(f=>(all||fuMine(f))&&!f.hid&&fuInWin(f)&&['need1','need2'].includes(fuStage(f)))
+  .sort((a,b)=>(fuStage(a)===fuStage(b)?0:fuStage(a)==='need2'?-1:1)||(a.dis||'').localeCompare(b.dis||''))}
+const ready=f=>!!f.email&&!!f.emailVerified;
+function mailGo(f){if(ready(f))sendEmail(f);else openPreview(f)}
+
+/* ---------- report checks: numbers that do not agree, edits, small denominators ---------- */
+function repChecks(m){if(!window.MRA)return {ok:0,iss:[]};const M=window.MRA,iss=[];let ok=0;const add=(sev,t,open)=>iss.push({sev,t,open});const okk=()=>ok++;
+  const V={};for(const id of M.KORD){try{V[id]=(M.kVals(id,m)||{})[m]||null}catch(e){V[id]=null}}
+  const smp=M.kSmpM(m).length;
+  for(const id of M.KORD){const K=M.KR[id],v=V[id],o=['k_'+id,m];
+    if(!v||v.d===''||v.d==null){if(id==='vtes'||id==='vte127')add('low',`${K.t}: no figure for ${monL(m)} yet. Type it in the report or load its data.`,o);else add('med',`${K.t}: no figure for ${monL(m)}.`,o);continue}
+    const n=+v.n,d=+v.d;if(isFinite(n)&&isFinite(d)&&n>d)add('high',`${K.t}: numerator ${n} is bigger than denominator ${d}.`,o);else okk();
+    const raw=M.kRaw(id,m);if(v.src!=='submitted'&&raw&&(String(raw.n)!==String(v.n)||String(raw.d)!==String(v.d)))add('low',`${K.t}: you typed ${v.n} / ${v.d}; the app works out ${raw.n} / ${raw.d}. Keep it if that is intended.`,o);else okk();
+    if(v.src==='submitted')add('low',`${K.t}: ${monL(m)} uses the number already submitted on the form (${v.n} / ${v.d}), not the app's.`,o);
+    if(K.smp&&id!=='hand'&&v.src==='app'&&smp&&+v.d!==smp)add('med',`${K.t}: denominator ${v.d} is not the sample size (${smp} files).`,o);else if(K.smp)okk();
+    if(id==='hand'&&v.src==='app'&&smp&&+v.d<smp*0.5)add('med',`Handover: only ${v.d} of the ${smp} sample files could be checked (quick audits have no standards). Settings in the report can count quick audits too.`,o);
+    if(v.r!==''&&K.tr!=null){const r=parseFloat(String(v.r));if(isFinite(r)){const bad=K.lower?r>K.tr:r<K.tr;if(bad)add('high',`${K.t}: ${v.r} crosses the trigger (${K.trT}). The form needs a cause of variation and corrective actions.`,o);else okk()}}}
+  if(V.del&&V.inc&&V.del.src!=='submitted'&&V.inc.src!=='submitted'){if(+V.inc.n<+V.del.n)add('high',`Incomplete (${V.inc.n}) is lower than Delinquent (${V.del.n}). Every delinquent file was incomplete first.`,['k_inc',m]);else okk()}
+  const qs=M.qOf(m);try{const qv=(M.qVals(qs)||{})[m];if(qv&&+qv.tot){const o=['quarter',qs];
+    if(V.del&&V.del.src!=='submitted'){if(String(qv.tot)!==String(V.del.d))add('med',`Quarterly report shows ${qv.tot} files for ${monL(m)}, the Delinquent form ${V.del.d}.`,o);else okk();
+      if(String(qv.del)!==String(V.del.n))add('med',`Quarterly report shows ${qv.del} delinquent for ${monL(m)}, the Delinquent form ${V.del.n}.`,o);else okk()}
+    if(V.inc&&V.inc.src!=='submitted'){if(String(qv.inc)!==String(V.inc.n))add('med',`Quarterly report shows ${qv.inc} incomplete for ${monL(m)}, the Incomplete form ${V.inc.n}.`,o);else okk()}}}catch(e){}
+  const eds=M.KORD.reduce((s,id)=>s+M.editsOf(M.kKey(id,m)).length,0)+M.editsOf(M.qKey(qs)).length;
+  return {ok,iss,eds}}
+window.agIssues=(kind,id,m)=>{try{const r=repChecks(kind==='q'?m:m);return r.iss.filter(x=>x.sev!=='low'&&(kind==='q'?x.open[0]==='quarter':x.open[0]==='k_'+id)).length}catch(e){return 0}};
+
+/* ---------- month close ---------- */
+function closeItems(m){const L=[],it=(ok,t,a,go_)=>L.push({ok,t,a,go:go_});
+  const g=gapsIn(m+'-01',monEnd(m)<td()?monEnd(m):addDays(td(),-1));const sp=gridSpans().length;
+  it(sp&&!g.length,!sp?'No Grid logged for this month.':g.length?`Grid missing for ${g.map(([a,b])=>a===b?fmtS(a):fmtS(a)+'–'+fmtS(b)).join(', ')}.`:'Grid covers every discharge day, including the last day.','Data','data');
+  const pend=S.audits.filter(a=>a.pending&&(a.dis||'').startsWith(m)).length;it(!pend,pend?`${pend} Pending audit${pend>1?'s':''} (left out of the reports).`:'No Pending audits.','Search','search');
+  const wl=S.queue.filter(q=>(q.dis||'').startsWith(m)).length;it(!wl,wl?`${wl} file${wl>1?'s':''} still in the worklists.`:'Worklists empty for this month.','Audit','audit');
+  let ck=0;try{ck=ckAll().filter(x=>!x.dis&&(x.a.dis||'').startsWith(m)).length}catch(e){}it(!ck,ck?`${ck} contradiction${ck>1?'s':''} in Checks.`:'No contradictions in Checks.','Checks','checks');
+  const e1=S.fu.filter(f=>!f.hid&&(f.dis||'').startsWith(m)&&fuStage(f)==='need1').length;it(!e1,e1?`${e1} 1st email${e1>1?'s':''} not sent yet.`:'All 1st emails sent.','Stalled','files');
+  const smp=window.MRA?MRA.kSmpM(m).length:0;it(smp>0,smp?`Sample ready: ${smp} files (${S.settings.qSample??10}%).`:'No audited files for this month yet.',null,null);
+  const rc=repChecks(m),hi=rc.iss.filter(x=>x.sev!=='low').length;it(!hi,hi?`${hi} report check${hi>1?'s':''} to look at (below).`:'Report checks pass.',null,null);
+  return L}
+const isQEnd=m=>+m.slice(5,7)%3===0;
+async function buildPack(m){const M=window.MRA,P=ag().pack,files=[],skipped=[];
+  for(const id of M.KORD)if(P[id]){try{files.push({name:`${M.KR[id].file}_${m}.docx`,bytes:await M.kBytes(id,m),snap:['k',id,m]})}catch(e){skipped.push(M.KR[id].t+': '+e.message)}}
+  if(P.quarter&&isQEnd(m)){const qs=M.qOf(m);try{files.push({name:`Medical_Record_Report_Quarter_${qs.replace('-','_')}.docx`,bytes:await M.qBytes(qs),snap:['q',null,qs]})}catch(e){skipped.push('Quarterly report: '+e.message)}
+    if(P.sample){const r=M.sampleBuild('quarter',qs);if(r)files.push({name:r.FN,bytes:r.bytes})}}
+  if(P.sample){const r=M.sampleBuild('k_del',m);if(r)files.push({name:r.FN,bytes:r.bytes})}
+  return {files,skipped}}
+function zipOf(files){const u=XLSX.CFB.utils,z=u.cfb_new({fileType:'zip'});for(const f of files)u.cfb_add(z,'/'+f.name,f.bytes instanceof Uint8Array?f.bytes:new Uint8Array(f.bytes));try{u.cfb_del(z,'/Sh33tJ5')}catch(e){}
+  return XLSX.CFB.write(z,{fileType:'zip',type:'array',compression:true})}
+
+/* ---------- changes after sending ---------- */
+function changes(){const M=window.MRA;if(!M)return [];const out=[];
+  for(const [k,s] of Object.entries(S.agSnap||{})){let cur;try{cur=s.kind==='k'?M.kVals(s.id,s.m):M.qVals(s.m)}catch(e){continue}const diffs=[];
+    for(const mm of Object.keys(s.vals||{})){const a=s.vals[mm]||{},b=cur[mm]||{};for(const f of Object.keys(a))if(f!=='src'&&String(a[f]??'')!==String(b[f]??''))diffs.push({mm,f,a:a[f],b:b[f]})}
+    if(diffs.length)out.push({k,s,diffs,title:s.kind==='k'?`${M.KR[s.id].t} · ${monL(s.m)}`:`Quarterly report · ${s.m.replace('-',' ')}`})}
+  return out}
+const FL={n:'numerator',d:'denominator',r:'result',tot:'files',first:'complete at discharge',inc:'incomplete',fixed:'completed after reminder',comp:'complete',del:'delinquent'};
+
+/* ---------- backups to a folder of your choice ---------- */
+let bkDir=null,bkDirOk=false,bkMsg='';
+const canDir='showDirectoryPicker' in window&&!inFrame;
+async function bkPerm(ask){if(!bkDir)return false;try{const o={mode:'readwrite'};if(await bkDir.queryPermission(o)==='granted')return true;return ask?(await bkDir.requestPermission(o))==='granted':false}catch(e){return false}}
+async function bkWrite(){const name=`MR-followup-backup-${td()}.json`;const fh=await bkDir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(JSON.stringify(S));await w.close();
+  const keep=Math.max(1,+ag().bkKeep||14),L=[];for await(const [n,h] of bkDir.entries())if(h.kind==='file'&&/^MR-followup-backup-\d{4}-\d\d-\d\d\.json$/.test(n))L.push(n);
+  L.sort().reverse();for(const n of L.slice(keep)){try{await bkDir.removeEntry(n)}catch(e){}}
+  S.lastBackup=td();S.lastAutoBk=Date.now();save();bkMsg=`Saved ${name} to “${bkDir.name}”.`;return name}
+async function bkAuto(gesture){const g=ag();if(!g.on.backup||!bkDir)return;const due=!S.lastBackup||daysSince(S.lastBackup)>=Math.max(1,+g.bkEvery||1);if(!due&&!gesture)return;
+  bkDirOk=await bkPerm(!!gesture);if(!bkDirOk){bkMsg='The browser needs your OK to write to the backup folder again. Press “Back up now”.';if(cur==='assistant')render();return}
+  try{const n=await bkWrite();if(gesture)toast('Backup saved: '+n)}catch(e){bkMsg='Backup failed: '+(e.message||e)}if(cur==='assistant')render()}
+idb.get('bkdir').then(h=>{if(h){bkDir=h;bkPerm(false).then(ok=>{bkDirOk=ok;setTimeout(()=>bkAuto(false),4000)})}}).catch(()=>{});
+setInterval(()=>bkAuto(false),60*60*1000);
+
+/* ---------- render ---------- */
+let closeM=null,chkM=null,packing=false;
+function monthOpts(sel){const L=window.MRA?(()=>{const t=td().slice(0,7),o=[];let m=t;for(let i=0;i<18;i++){o.push(m);m=prevM(m)}return o})():[];return L.map(m=>`<option value="${m}" ${m===sel?'selected':''}>${monL(m)}</option>`).join('')}
+function render(){const g=ag(),el=$('#view-assistant');if(!el)return;
+  /* banner: month to close in the first days of a month */
+  const pm=prevM(td().slice(0,7));const showClose=g.on.close&&dt(td()).getDate()<=g.closeDay&&!(S.agPacked||{})[pm];
+  $('#agBanner').innerHTML=showClose?`<div class="panel" style="border-color:var(--accent);background:var(--accent-soft)"><div class="row"><b>${monL(pm)} has ended.</b><span class="small">Close it and prepare the month's reports in one step.</span><span class="spacer"></span><button class="btn primary sm" type="button" data-agjump="agClose">Close ${monL(pm)}</button></div></div>`:'';
+  /* 1 today */
+  {const q=S.queue,nf=q.filter(x=>(x.type||'full')==='full').length,nq=q.length-nf,wd=workLeft(),t=td(),dn=S.audits.filter(a=>a.auditDate===t&&(!a.by||a.by===DEV)).length;
+    const per=wd?Math.ceil(q.length/wd):q.length,tg=+g.target||0;
+    $('#agToday').innerHTML=head('Today',`${dt(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}`,'today')+(!g.on.today?off('today','Today’s plan'):
+    `<div class="stats"><div class="stat"><div class="l">Left to audit</div><div class="n">${q.length}</div><div class="s">${nf} full · ${nq} quick</div></div>
+      <div class="stat"><div class="l">Work days left</div><div class="n">${wd}</div><div class="s">this month, ${g.work.map(d=>DN[d]).join(' ')}</div></div>
+      <div class="stat"><div class="l">To finish on time</div><div class="n">${per}</div><div class="s">files a day${wd&&nf?` (${Math.ceil(nf/wd)} full, ${Math.ceil(nq/wd)} quick)`:''}</div></div>
+      <div class="stat"><div class="l">Audited today</div><div class="n">${dn}</div><div class="s">${tg?`target ${tg} a day${dn>=tg?' · reached':` · ${tg-dn} to go`}`:'set a daily target in settings'}</div></div></div>
+     ${q.length?`<div class="row"><button class="btn sm" type="button" data-go="audit">Open the worklist</button></div>`:''}`)}
+  /* 2 emails */
+  {const L=mailList(),n1=L.filter(f=>fuStage(f)==='need1').length,n2=L.length-n1,rd=L.filter(ready).length,byDoc={};L.forEach(f=>{const k=(f.doctor||'').toLowerCase();byDoc[k]=(byDoc[k]||0)+1});
+    $('#agMail').innerHTML=head('Reminder emails',`${n1} 1st · ${n2} 2nd reminder${g.mailScope==='all'?' · whole team':''}`,'mail')+(!g.on.mail?off('mail','Reminder emails'):!L.length?'<p class="small muted">Nothing due today.</p>':
+    `<div class="row"><button class="btn primary sm" type="button" data-agmailnext ${rd?'':'disabled'}>Open next email (${rd} ready)</button><span class="small muted">Each one opens in Outlook with the text ready and is recorded; Undo is on the message at the bottom.</span></div>
+     <div class="tablewrap" style="max-height:320px;overflow:auto"><table><tr><th>File</th><th>Doctor</th><th>Email</th><th>Due</th><th></th></tr>${L.slice(0,80).map(f=>{const k=(f.doctor||'').toLowerCase();return `<tr><td class="mono">${esc(f.fileNo)}</td><td>${esc(f.doctor?docName(f.doctorKey,f.doctor):'—')}${byDoc[k]>1?` <span class="small muted">×${byDoc[k]}</span>`:''}</td><td>${f.email?(f.emailVerified?pill('p-done','ready'):pill('p-check','check')):pill('p-none','missing')}</td><td>${fuStage(f)==='need1'?pill('p-open','1st'):pill('p-due','2nd')}</td><td><button class="btn sm" type="button" data-agmail="${f.id}">${ready(f)?'Open':'Review'}</button></td></tr>`}).join('')}</table></div>${L.length>80?`<p class="small muted">First 80 shown. The rest are in Stalled files.</p>`:''}`)}
+  /* 3 data watch */
+  {const L=g.on.watch?watchList():[],sev={high:'p-late',med:'p-due',low:'p-open'},nI=Object.keys(ign()).length;
+    $('#agWatch').innerHTML=head('Data watch','gaps that would make a report wrong','watch')+(!g.on.watch?off('watch','Data watch'):
+    (!L.length?'<p class="small" style="color:var(--ok)">✓ Nothing to fix. Grid days, Pending files, worklist, Checks and backups are in order.</p>':
+    `<div class="tablewrap"><table>${L.map((x,i)=>`<tr><td style="width:70px">${pill(sev[x.sev],x.sev==='high'?'fix':x.sev==='med'?'check':'note')}</td><td>${esc(x.t)}</td><td class="nowrap" style="text-align:right">${x.a?`<button class="btn sm" type="button" data-agw="${i}">${x.a}</button> `:''}<button class="btn sm" type="button" data-agign="${esc(x.key)}" title="Not a problem here: stop showing this one">Ignore</button></td></tr>`).join('')}</table></div>`)+
+    (nI?`<p class="small muted">${nI} item${nI>1?'s':''} ignored. <button class="btn sm" type="button" data-agunign>Show again</button></p>`:''));
+    $('#agWatch')._L=L}
+  /* 4 month close */
+  {const m=closeM||pm;closeM=m;const L=g.on.close?closeItems(m):[],okN=L.filter(x=>x.ok).length,P=g.pack,M=window.MRA;
+    $('#agClose').innerHTML=head('Month close','check the month, then build every report in one go','close')+(!g.on.close?off('close','Month close'):
+    `<div class="row"><label class="small row" style="gap:6px">Month <select id="agCloseM" style="max-width:200px">${monthOpts(m)}</select></label><span class="small muted">${okN} of ${L.length} ready</span>${(S.agPacked||{})[m]?`<span class="small muted">· pack made ${fmtD(S.agPacked[m])}</span>`:''}</div>
+     <div class="tablewrap"><table>${L.map(x=>`<tr><td style="width:28px;color:var(${x.ok?'--ok':'--warn'});font-weight:700">${x.ok?'✓':'!'}</td><td>${esc(x.t)}</td><td style="text-align:right">${!x.ok&&x.go?`<button class="btn sm" type="button" data-go="${x.go}">${x.a}</button>`:''}</td></tr>`).join('')}</table></div>
+     <div><b class="small">In the pack</b> <span class="small muted">(each report keeps your edits; open one to review or change it first)</span></div>
+     <div class="row" style="gap:6px 14px">${M?M.KORD.map(id=>`<label class="small row" style="gap:5px"><input type="checkbox" data-agpack="${id}" ${P[id]?'checked':''}>${esc(M.KR[id].t)} <button class="btn sm" type="button" data-agopen="k_${id}">Open</button></label>`).join(''):''}
+       <label class="small row" style="gap:5px"><input type="checkbox" data-agpack="quarter" ${P.quarter?'checked':''}>Quarterly report ${isQEnd(m)?`<button class="btn sm" type="button" data-agopen="quarter">Open</button>`:'<span class="muted">(quarter-end months only)</span>'}</label>
+       <label class="small row" style="gap:5px"><input type="checkbox" data-agpack="sample" ${P.sample?'checked':''}>Sample Excel</label></div>
+     <div class="row"><button class="btn primary" type="button" id="agPack" ${packing?'disabled':''}>${packing?'Building…':`Prepare ${monL(m)} reports (zip)`}</button>${okN<L.length?'<span class="small" style="color:var(--warn)">Some checks are not ready. You can still build the pack.</span>':''}</div>`)}
+  /* 5 report checks */
+  {const m=chkM||closeM||pm;chkM=m;const r=g.on.checks?repChecks(m):{ok:0,iss:[]},sev={high:'p-late',med:'p-due',low:'p-open'};
+    $('#agChecks').innerHTML=head('Report checks','do the numbers agree before you send?','checks')+(!g.on.checks?off('checks','Report checks'):
+    `<div class="row"><label class="small row" style="gap:6px">Month <select id="agChkM" style="max-width:200px">${monthOpts(m)}</select></label><span class="small muted">${r.ok} passed · ${r.iss.filter(x=>x.sev!=='low').length} to look at · ${r.iss.filter(x=>x.sev==='low').length} notes${r.eds?` · ${r.eds} number${r.eds>1?'s':''} typed by you`:''}</span></div>
+     ${r.iss.length?`<div class="tablewrap"><table>${r.iss.map(x=>`<tr><td style="width:70px">${pill(sev[x.sev],x.sev==='high'?'fix':x.sev==='med'?'check':'note')}</td><td>${esc(x.t)}</td><td style="text-align:right"><button class="btn sm" type="button" data-agopen="${x.open[0]}" data-agv="${x.open[1]}">Open report</button></td></tr>`).join('')}</table></div>`:'<p class="small" style="color:var(--ok)">✓ All reports agree for this month.</p>'}`)}
+  /* 6 changes after sending */
+  {const L=g.on.changes?changes():[],n=Object.keys(S.agSnap||{}).length;
+    $('#agChanges').innerHTML=head('Changes after sending','reports that changed since you exported them','changes')+(!g.on.changes?off('changes','Changes after sending'):
+    !n?'<p class="small muted">Nothing exported yet. From now on every Word report you export is remembered, and any later change shows here.</p>':!L.length?`<p class="small" style="color:var(--ok)">✓ ${n} exported report${n>1?'s':''}, none changed since.</p>`:
+    L.map(c=>`<div style="border:1px solid var(--line);border-radius:8px;padding:8px 10px"><div class="row"><b class="small">${esc(c.title)}</b><span class="small muted">sent ${fmtD(c.s.at)}</span><span class="spacer"></span><button class="btn sm" type="button" data-agopen="${c.s.kind==='k'?'k_'+c.s.id:'quarter'}" data-agv="${c.s.m}">Open</button><button class="btn sm" type="button" data-agseen="${esc(c.k)}">Mark as seen</button></div>
+      <ul class="small" style="margin:4px 0 0;padding-left:18px">${c.diffs.slice(0,8).map(d=>`<li>${monL(d.mm)} ${FL[d.f]||d.f}: <b>${esc(d.a??'—')}</b> → <b>${esc(d.b??'—')}</b></li>`).join('')}${c.diffs.length>8?`<li>and ${c.diffs.length-8} more</li>`:''}</ul></div>`).join(''))}
+  /* 7 backups */
+  {const d=S.lastBackup?daysSince(S.lastBackup):null;
+    $('#agBackup').innerHTML=head('Backups',d==null?'none yet':`last ${d===0?'today':d===1?'yesterday':d+' days ago'}`,'backup')+(!g.on.backup?off('backup','Backups'):
+    (canDir?`<p class="small">${bkDir?`Folder: <b>${esc(bkDir.name)}</b>. A backup is saved there every ${g.bkEvery>1?g.bkEvery+' days':'day'} when the app is open; the last ${g.bkKeep} are kept.`:'Choose a folder (OneDrive or a USB drive, not a shared team folder) and a backup is saved there automatically.'}</p>`:
+      `<p class="small">Automatic saving to a folder works in the installed app on Chrome or Edge. Here the assistant reminds you when a backup is due.</p>`)+
+    (bkMsg?`<p class="small muted">${esc(bkMsg)}</p>`:'')+
+    `<div class="row">${canDir?`<button class="btn sm" type="button" id="agBkPick">${bkDir?'Change folder':'Choose backup folder'}</button>`:''}<button class="btn sm primary" type="button" id="agBkNow">Back up now</button></div>`)}
+  renderSet()}
+function renderSet(){const g=ag(),el=$('#agSetBody');if(!el)return;const num=(k,l,min,max,u)=>`<label class="small row" style="gap:6px">${l} <input type="number" data-agn="${k}" value="${esc(g[k])}" min="${min}" max="${max}" style="width:70px">${u||''}</label>`;
+  const names={today:'Today’s plan',mail:'Reminder emails',watch:'Data watch',close:'Month close',checks:'Report checks',changes:'Changes after sending',backup:'Backups'};
+  el.innerHTML=`<div class="row" style="gap:6px 16px"><b class="small">Helpers</b>${Object.keys(names).map(k=>`<label class="small row" style="gap:5px"><input type="checkbox" data-agon2="${k}" ${g.on[k]?'checked':''}>${names[k]}</label>`).join('')}</div>
+   <div class="row" style="gap:6px 12px"><b class="small">Work days</b>${DN.map((d,i)=>`<label class="small row" style="gap:4px"><input type="checkbox" data-agwd="${i}" ${g.work.includes(i)?'checked':''}>${d}</label>`).join('')}</div>
+   <label class="small">Holidays and days off (dates, comma separated, e.g. 2026-12-24, 2026-12-25)<input id="agHol" value="${esc(g.hol)}" placeholder="YYYY-MM-DD, YYYY-MM-DD"></label>
+   <div class="row" style="gap:6px 18px">${num('target','Daily target',0,999,' files (empty = none)')}${num('pendDays','Pending too long after',1,60,' days')}${num('wlDays','Worklist file waiting more than',1,60,' days')}${num('gridLag','Allow Grid delay of',0,30,' days')}</div>
+   <div class="row" style="gap:6px 18px">${num('closeDay','Remind me to close the month during the first',1,28,' days')}${num('bkEvery','Back up every',1,30,' days')}${num('bkKeep','Keep the last',1,90,' backups')}
+     <label class="small row" style="gap:6px">Reminder emails for <select id="agScope" style="max-width:150px"><option value="mine" ${g.mailScope==='mine'?'selected':''}>my files</option><option value="all" ${g.mailScope==='all'?'selected':''}>whole team</option></select></label></div>
+   <div class="row"><button class="btn sm" type="button" id="agReset">Reset assistant settings</button><span class="small muted">Numbers inside the reports are changed in Reports → Edit numbers &amp; text; the checks above respect your edits and only point them out.</span></div>`}
+window.renderAssistant=render;
+
+/* ---------- badge on the tab ---------- */
+let bt=null;window.agBadge=()=>{clearTimeout(bt);bt=setTimeout(()=>{const b=$('#agBadge');if(!b)return;let n=0;try{const g=ag();if(g.on.watch)n+=watchList().filter(x=>x.sev!=='low').length;if(g.on.mail)n+=mailList().filter(ready).length?1:0}catch(e){}b.hidden=!n;b.textContent=n},600)};
+
+/* ---------- events ---------- */
+const V=$('#view-assistant');
+V.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const g=ag();
+  if(b.dataset.agoff){g.on[b.dataset.agoff]=false;save();render();toast('Helper hidden. Turn it on again in Assistant settings.');return}
+  if(b.dataset.agon){g.on[b.dataset.agon]=true;save();render();return}
+  if(b.dataset.agjump){$('#'+b.dataset.agjump).scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(b.dataset.agmail){const f=S.fu.find(x=>x.id===b.dataset.agmail);if(f)mailGo(f);return}
+  if(b.hasAttribute('data-agmailnext')){const f=mailList().find(ready);if(f)mailGo(f);return}
+  if(b.dataset.agw!=null){const x=($('#agWatch')._L||[])[+b.dataset.agw];if(!x)return;if(x.fn)x.fn();else if(x.go)go(x.go);return}
+  if(b.dataset.agign){ign()[b.dataset.agign]=isoDay(new Date());save();render();agBadge();return}
+  if(b.hasAttribute('data-agunign')){const old=S.agIgn;S.agIgn={};save();render();agBadge();toast('Ignored items are shown again',()=>{S.agIgn=old;save();render()});return}
+  if(b.dataset.agopen){const t=b.dataset.agopen,v=b.dataset.agv||(t==='quarter'?MRA.qOf(closeM):closeM);MRA.openReport(t,v);return}
+  if(b.dataset.agseen){const s=(S.agSnap||{})[b.dataset.agseen];if(s){MRA.snap(s.kind,s.id,s.m);render();toast('Marked as seen')}return}
+  if(b.id==='agPack'){if(packing)return;packing=true;render();const m=closeM;
+    try{const {files,skipped}=await buildPack(m);if(!files.length){toast('Nothing to put in the pack');return}
+      const ok=await saveFile(`MR_Reports_${m}.zip`,new Blob([zipOf(files)],{type:'application/zip'}),'application/zip');
+      if(ok!==false){for(const f of files)if(f.snap)MRA.snap(...f.snap);S.agPacked=S.agPacked||{};S.agPacked[m]=isoDay(new Date());save();
+        toast(`${files.length} file${files.length>1?'s':''} in the pack${skipped.length?` · ${skipped.length} skipped: ${skipped.join('; ')}`:''}`)}}
+    catch(err){toast('Pack failed: '+(err.message||err))}finally{packing=false;render()}return}
+  if(b.id==='agBkPick'){try{bkDir=await window.showDirectoryPicker({id:'mrfu-backup',mode:'readwrite'});await idb.set('bkdir',bkDir);bkDirOk=true;bkMsg='';await bkAuto(true)}catch(err){if(err&&err.name!=='AbortError')toast('Could not open that folder')}render();return}
+  if(b.id==='agBkNow'){if(bkDir){await bkAuto(true)}else $('#bkFile').click();render();return}
+  if(b.id==='agReset'){const old=S.settings.ag;delete S.settings.ag;save();render();toast('Assistant settings reset',()=>{S.settings.ag=old;save();render()});return}});
+V.addEventListener('change',e=>{const t=e.target,g=ag();
+  if(t.id==='agCloseM'){closeM=t.value;chkM=t.value;render();return}
+  if(t.id==='agChkM'){chkM=t.value;render();return}
+  if(t.dataset.agpack){g.pack[t.dataset.agpack]=t.checked;save();return}
+  if(t.dataset.agon2){g.on[t.dataset.agon2]=t.checked;save();render();agBadge();return}
+  if(t.dataset.agwd!=null){const i=+t.dataset.agwd;g.work=t.checked?[...new Set([...g.work,i])].sort():g.work.filter(x=>x!==i);save();render();return}
+  if(t.id==='agHol'){g.hol=t.value;save();render();return}
+  if(t.id==='agScope'){g.mailScope=t.value;save();render();agBadge();return}
+  if(t.dataset.agn){const k=t.dataset.agn,v=t.value.trim();g[k]=k==='target'?(v===''?'':Math.max(0,Math.round(+v)||0)):Math.max(+t.min||0,Math.min(+t.max||999,Math.round(+v)||AGD[k]));save();render();agBadge();return}});
+})();
+
 </script>
 
 <script>
