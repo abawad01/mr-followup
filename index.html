@@ -3513,7 +3513,7 @@ const kSmpM=m=>qSample(qPool().filter(a=>a.dis.startsWith(m)));
 function kCalcApp(id,m){const y=m.slice(0,4),mi=+m.slice(5,7)-1;
   if(id==='del'||id==='inc'){const L=kSmpM(m);if(!L.length)return null;const c=L.filter(a=>auditStatus(a)==='Complete'),first=c.filter(a=>!isFixed(a)).length;return id==='del'?{n:L.length-c.length,d:L.length}:{n:L.length-first,d:L.length}}
   if(id==='hand'){const L=kSmpM(m);if(!L.length)return null;const ci=critFind(kHandCrit());let n=0,d=0;
-    for(const a of L){if(isQuick(a)||!a.sc){if(kSet().quickOk){d++;if(auditStatus(a)==='Complete')n++}continue}if(ci<0)continue;const st=kFileState(a,[ci],[0,1,2]);if(st==='?'||st==='na')continue;d++;if(st==='met')n++}
+    for(const a of L){if(isQuick(a)||!a.sc){if(kSet().quickOk!==false){d++;if(auditStatus(a)==='Complete')n++}continue}if(ci<0)continue;const st=kFileState(a,[ci],[0,1,2]);if(st==='?'||st==='na')continue;d++;if(st==='met')n++}
     return d?{n,d}:null}
   if(id==='vtes'){const k=kpiList().find(k=>/vte\s*prophylaxis/i.test(k.name||''));if(!k)return null;const r=kpiCalc(k,y)[mi];return r&&r.d?{n:r.n,d:r.d}:null}
   if(id==='vte127'){
@@ -3561,7 +3561,7 @@ function rKpi(id,m){const K=KR[id],D=kData(id,m),mL_=`${kLong[+m.slice(5,7)-1]} 
   <table style="margin-top:8px"><tr><td colspan="2" style="background:#D5DCE4;font-weight:700;text-align:center">ANALYSIS &amp; INTERPRETATION:</td></tr>
    <tr><td colspan="2"><b>Variation:</b> ${N('k_var_'+m,D.varDef)} <span class="small muted">(Yes / No)</span></td></tr>
    <tr><td style="width:50%;vertical-align:top"><b><i>(If yes;)</i> Cause of Variation:</b>${TX('k_cause_'+m,'','Cause of variation (optional)…')}</td><td style="vertical-align:top"><b>Corrective Actions:</b>${TX('k_act_'+m,'','Corrective actions (optional)…')}</td></tr></table>
-  <p class="rpNote">The Word file is the hospital form you sent, filled with these numbers (table, chart, variation box${K.noDates?'':', dates'}). ${K.smp?`Numbers come from a ${qPct()}% sample of each month's audited files (same sample as the quarterly report)${id==='hand'?`; handover = the standard “${esc(kHandCrit()||'none chosen')}” met (timely, appropriate and complete)${kSet().quickOk?'; quick audits count as compliant when the file is complete':'; quick audits are not counted'}`:''}.`:id==='vtes'?'Numbers come from your KPI “VTE Prophylaxis for Surgical Patients” (all full audits with an operation).':'Numbers come from the VTE tab (hospital Grid), or from the files you marked hospital-associated VTE.'} ${kUseHist()?'Months marked “submitted” use the numbers already sent on the forms.':''} Edit any number in edit mode.</p>`;
+  <p class="rpNote">The Word file is the hospital form you sent, filled with these numbers (table, chart, variation box${K.noDates?'':', dates'}). ${K.smp?`Numbers come from a ${qPct()}% sample of each month's audited files (same sample as the quarterly report)${id==='hand'?`; handover = the standard “${esc(kHandCrit()||'none chosen')}” met (timely, appropriate and complete)${kSet().quickOk!==false?'; quick audits count as compliant when the file is complete':'; quick audits are not counted'}`:''}.`:id==='vtes'?'Numbers come from your KPI “VTE Prophylaxis for Surgical Patients” (all full audits with an operation).':'Numbers come from the VTE tab (hospital Grid), or from the files you marked hospital-associated VTE.'} ${kUseHist()?'Months marked “submitted” use the numbers already sent on the forms.':''} Edit any number in edit mode.</p>`;
   return page(body)}
 /* Word: fill the form */
 function wSetLike(tc,text,ref){const has=[...tc.getElementsByTagNameNS(WNS,'r')].length;if(!has&&ref){const rr=[...ref.getElementsByTagNameNS(WNS,'r')].find(r=>r.textContent.trim());const p=wk(tc,'p')[0];if(rr&&p){const pp=wk(ref,'p')[0];const ppr=pp&&wk(pp,'pPr')[0];const own=wk(p,'pPr')[0];if(ppr){if(own)p.removeChild(own);p.insertBefore(ppr.cloneNode(true),p.firstChild)}p.appendChild(rr.cloneNode(true))}}wSet(tc,text)}
@@ -3602,7 +3602,7 @@ async function kDocx(id,m){const K=KR[id],D=kData(id,m);const el=document.getEle
 function kSetUI(id){const el=$r('#rpKSet');if(!el)return;const s=kSet();
   el.querySelector('div').innerHTML=`<label class="row small" style="gap:6px"><input type="checkbox" id="kHist" ${kUseHist()?'checked':''}> Months already submitted (Jan–Oct 2026) keep the numbers sent on the forms</label>
    ${id==='hand'?`<div class="row" style="gap:6px;align-items:center;margin-top:6px"><span class="small">Handover standard</span><select id="kHand" style="width:auto;max-width:320px"><option value="">— none —</option>${S.criteria.map(c=>`<option ${c===kHandCrit()?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
-   <label class="row small" style="gap:6px;margin-top:6px"><input type="checkbox" id="kQuick" ${s.quickOk?'checked':''}> Count quick audits (no standards scored) as compliant when the file is complete</label>`:''}
+   <label class="row small" style="gap:6px;margin-top:6px"><input type="checkbox" id="kQuick" ${s.quickOk!==false?'checked':''}> Count quick audits (no standards scored) as compliant when the file is complete</label>`:''}
    ${KR[id].smp?`<div class="small muted" style="margin-top:6px">Sample: ${qPct()}% of each month's audited files (change it in the Quarterly report).</div>`:''}`}
 
 const page=h=>`<article class="rpPage">${h}</article>`;
@@ -3820,7 +3820,7 @@ function repChecks(m){if(!window.MRA)return {ok:0,iss:[]};const M=window.MRA,iss
     const raw=M.kRaw(id,m);if(v.src!=='submitted'&&raw&&(String(raw.n)!==String(v.n)||String(raw.d)!==String(v.d)))add('low',`${K.t}: you typed ${v.n} / ${v.d}; the app works out ${raw.n} / ${raw.d}. Keep it if that is intended.`,o);else okk();
     if(v.src==='submitted')add('low',`${K.t}: ${monL(m)} uses the number already submitted on the form (${v.n} / ${v.d}), not the app's.`,o);
     if(K.smp&&id!=='hand'&&v.src==='app'&&smp&&+v.d!==smp)add('med',`${K.t}: denominator ${v.d} is not the sample size (${smp} files).`,o);else if(K.smp)okk();
-    if(id==='hand'&&v.src==='app'&&smp&&+v.d<smp*0.5)add('med',`Handover: only ${v.d} of the ${smp} sample files could be checked (quick audits have no standards). Settings in the report can count quick audits too.`,o);
+    if(id==='hand'&&v.src==='app'&&smp&&+v.d<smp*0.5)add('med',`Handover: only ${v.d} of the ${smp} sample files were counted. Check the handover standard in the report settings.`,o);
     if(v.r!==''&&K.tr!=null){const r=parseFloat(String(v.r));if(isFinite(r)){const bad=K.lower?r>K.tr:r<K.tr;if(bad)add('high',`${K.t}: ${v.r} crosses the trigger (${K.trT}). The form needs a cause of variation and corrective actions.`,o);else okk()}}}
   if(V.del&&V.inc&&V.del.src!=='submitted'&&V.inc.src!=='submitted'){if(+V.inc.n<+V.del.n)add('high',`Incomplete (${V.inc.n}) is lower than Delinquent (${V.del.n}). Every delinquent file was incomplete first.`,['k_inc',m]);else okk()}
   const qs=M.qOf(m);try{const qv=(M.qVals(qs)||{})[m];if(qv&&+qv.tot){const o=['quarter',qs];
