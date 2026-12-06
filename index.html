@@ -2909,7 +2909,7 @@ repVis();
 .advNote{color:var(--muted);font-size:12px;margin-top:8px}
 .advThink{color:var(--muted);font-style:italic}
 @media (max-width:640px){.advFab{left:12px;bottom:12px;padding:10px 14px}.advBox{padding:14px}}
-@media print{.advFab,.advWrap{display:none!important}}
+@media print{.advFab,.advWrap,.noprint{display:none!important}}
 </style>
 <button type="button" class="advFab" id="advFab" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Advisor</button>
 <div class="advWrap" id="advWrap" hidden>
@@ -3765,7 +3765,7 @@ const DXCN=Object.fromEntries(DXCAT.map(c=>[c[0],c[1]]));DXCN.other='Other / not
 const DXGRP={inj:'acc',ext:'acc',flu:'resp',uri:'resp',resp:'resp',covid:'resp'};
 const dxCode=s=>{const m=String(s||'').toUpperCase().match(/\b([A-TV-Z]\d{2}(?:\.?[0-9A-Z]{1,4})?|U0[7-9](?:\.?\d)?)\b/);return m?m[1].replace(/^([A-Z]\d{2})(\d)/,'$1.$2'):''};
 function dxCatOf(code,txt){if(code){for(const c of DXCAT)if(c[2].test(code))return c[0];return 'other'}for(const [k,re] of DXTXT)if(re.test(txt||''))return k;return 'other'}
-const DXF={visit:[/visit\s*(no|num|id|#)|encounter\s*(no|id)|episode|admission\s*no/i],pat:[/mrn|file\s*(no|num)|patient\s*(id|no|num)|medical\s*record|hospital\s*no/i],
+const DXF={visit:[/visit[\s_]*(no|num|id|#|key)|encounter[\s_]*(no|id)|episode|admission[\s_]*(no|num|id)|account[\s_]*no|^visit$/i],pat:[/registration|reg[\s._]*no|mrn|file[\s_]*(no|num)|patient[\s_]*(id|no|num|file)|medical[\s_]*record|hospital[\s_]*no|national[\s_]*id|iqama/i],
   date:[/visit\s*date|encounter\s*date|admission\s*date|date\s*of\s*visit|^date$/i,/date/i],dept:[/department|dept|speciality|specialty/i,/clinic|location|unit|service/i],
   doc:[/doctor|physician|consultant|provider/i],code:[/icd|diag\w*\s*code|dx\s*code|^code$/i],text:[/diagnos|dx\b|description|complaint/i],
   age:[/^age|age\s*\(|age$/i],dob:[/birth|dob/i],sex:[/gender|^sex/i],type:[/visit\s*type|patient\s*type|encounter\s*type|patient\s*class|class/i]};
@@ -3780,9 +3780,9 @@ function dxHeader(aoa){let best=0,bi=0;for(let i=0;i<Math.min(15,aoa.length);i++
 function dxGuess(H){const used=new Set(),m={};for(const k of ['code','text','visit','pat','dob','age','sex','type','dept','doc','date'])for(const re of DXF[k]){const i=H.findIndex((h,j)=>!used.has(j)&&re.test(h));if(i>=0){m[k]=i;used.add(i);break}}
   if(m.text==null&&m.code!=null){const i=H.findIndex((h,j)=>!used.has(j)&&/desc|name/i.test(h));if(i>=0){m.text=i;used.add(i)}}return m}
 function dxCompute(raw,map,label){const st=dxSet(),erRe=dxRe(st.er),obRe=/obs|gyn|ob\/|o&g|maternity|labou?r|deliver|نساء|ولادة/i,pedRe=/pa?ediat|nicu|picu|neonat|child|أطفال|اطفال/i;
-  const R=raw.rows,V=new Map();const g=(r,k)=>map[k]==null?'':r[map[k]];
+  const R=raw.rows,V=new Map();let ri=0,used=0;const g=(r,k)=>map[k]==null?'':r[map[k]];
   for(const r of R){const code0=String(g(r,'code')||''),txt0=String(g(r,'text')||'');if(!code0.trim()&&!txt0.trim()&&!String(g(r,'dept')||'').trim()&&!String(g(r,'visit')||'').trim())continue;
-    const vd=toIso(g(r,'date'))||'';const pat=String(g(r,'pat')||'').trim();const key=String(g(r,'visit')||'').trim()||[pat,vd.slice(0,10),g(r,'dept')].join('|');
+    const vd=toIso(g(r,'date'))||'';const pat=String(g(r,'pat')||'').trim();const vno=String(g(r,'visit')||'').trim();const key=vno?'v|'+vno:pat?['p',pat,vd.slice(0,10),g(r,'dept')].join('|'):'row|'+(ri++);used++;
     let v=V.get(key);if(!v){v={pat,date:vd.slice(0,10),dept:String(g(r,'dept')||'').trim()||'—',type:String(g(r,'type')||'').trim(),age:dxAge(g(r,'age'),g(r,'dob'),vd.slice(0,10)),sex:dxSex(g(r,'sex')),dx:new Map()};V.set(key,v)}
     const codes=code0.split(/[;|\n,]+/).map(dxCode).filter(Boolean),texts=txt0.split(/[;|\n]+/).map(x=>x.trim()).filter(Boolean);
     if(codes.length)codes.forEach((c,i)=>{if(!v.dx.has(c))v.dx.set(c,{code:c,name:texts[i]||texts[0]||c})});
@@ -3790,11 +3790,11 @@ function dxCompute(raw,map,label){const st=dxSet(),erRe=dxRe(st.er),obRe=/obs|gy
   const months={};for(const v of V.values())if(v.date)months[v.date.slice(0,7)]=(months[v.date.slice(0,7)]||0)+1;
   const M=Object.entries(months).sort((a,b)=>b[1]-a[1])[0]?.[0]||label||isoDay(new Date()).slice(0,7);
   const bands=[['Under 1',0,1],['1–4',1,5],['5–13',5,14],['14–17',14,18],['18–44',18,45],['45–64',45,65],['65+',65,999]];
-  const O={m:M,name:raw.name,at:isoDay(new Date()),rows:R.length,visits:0,patients:0,dxVisits:0,dxTotal:0,map:Object.fromEntries(Object.entries(map).map(([k,i])=>[k,raw.H[i]])),
+  const O={m:M,name:raw.name,at:isoDay(new Date()),rows:R.length,used:0,outM:0,how:map.visit!=null?'visit':map.pat!=null?'patient':'row',noDate:0,visits:0,patients:0,dxVisits:0,dxTotal:0,map:Object.fromEntries(Object.entries(map).map(([k,i])=>[k,raw.H[i]])),
     from:'',to:'',other:0,cat:{},dept:{},sex:{M:0,F:0,U:0},age:{},grp:{ped:0,ob:0,er:0,adult:0},gv:{},ageSex:{},er:{v:0,dx:0,noDx:0,sym:0,cat:{},gv:{},top:[]},ped:{v:0,cat:{},gv:{},top:[]},ob:{v:0,cat:{},gv:{},top:[]},vtype:{},top:[],byDay:{}};
   const pats=new Set(),top=new Map(),tE=new Map(),tP=new Map(),tO=new Map(),dTop={};const bump=(o,k,n=1)=>{o[k]=(o[k]||0)+n};
   const add=(mp,d,cat)=>{const k=d.code||d.name.toLowerCase();const x=mp.get(k)||{n:0,code:d.code,name:d.name,cat};x.n++;mp.set(k,x)};
-  for(const v of V.values()){if(v.date&&v.date.slice(0,7)!==M)continue;O.visits++;if(v.pat)pats.add(v.pat);if(v.date){bump(O.byDay,v.date);if(!O.from||v.date<O.from)O.from=v.date;if(v.date>O.to)O.to=v.date}
+  for(const v of V.values()){if(v.date&&v.date.slice(0,7)!==M)O.outM++;O.visits++;if(v.pat)pats.add(v.pat);if(v.date){bump(O.byDay,v.date);if(!O.from||v.date<O.from)O.from=v.date;if(v.date>O.to)O.to=v.date}
     const dx=[...v.dx.values()];dx.forEach(d=>d.cat=dxCatOf(d.code,d.name));const has=dx.length>0;if(has)O.dxVisits++;O.dxTotal+=dx.length;
     const isEr=erRe.test(v.dept)||erRe.test(v.type),isOb=(st.ob!=='code'&&obRe.test(v.dept))||(st.ob!=='dept'&&dx.some(d=>/^O/.test(d.code||''))),isPed=(v.age!=null&&v.age<st.child)||(v.age==null&&pedRe.test(v.dept));
     bump(O.sex,v.sex);if(v.age!=null){const b=bands.find(b=>v.age>=b[1]&&v.age<b[2]);if(b){bump(O.age,b[0]);if(v.sex!=='U')bump(O.ageSex[b[0]]||(O.ageSex[b[0]]={}),v.sex)}}else bump(O.age,'Unknown');if(v.type)bump(O.vtype,v.type);
@@ -3805,7 +3805,7 @@ function dxCompute(raw,map,label){const st=dxSet(),erRe=dxRe(st.er),obRe=/obs|gy
     if(isEr){O.er.v++;if(has)O.er.dx++;else O.er.noDx++;if(has&&dx.every(d=>d.cat==='symp'))O.er.sym++;cats.forEach(c=>bump(O.er.cat,c))}
     if(isPed){O.ped.v++;cats.forEach(c=>bump(O.ped.cat,c))}if(isOb){O.ob.v++;cats.forEach(c=>bump(O.ob.cat,c))}}
   const L=(mp,n)=>[...mp.values()].sort((a,b)=>b.n-a.n).slice(0,n).map(x=>[x.name,x.code,x.cat,x.n]);
-  O.patients=pats.size;O.top=L(top,300);O.er.top=L(tE,40);O.ped.top=L(tP,30);O.ob.top=L(tO,30);O.distinct=top.size;
+  O.used=used;O.noDate=[...V.values()].filter(v=>!v.date).length;O.months=months;O.patients=pats.size;O.top=L(top,300);O.er.top=L(tE,40);O.ped.top=L(tP,30);O.ob.top=L(tO,30);O.distinct=top.size;
   for(const d in dTop)O.dept[d].top=L(dTop[d],3);return O}
 async function dxLoad(file){try{const wb=await readWB(file),ws=wb.Sheets[wb.SheetNames[0]],aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
     const hi=dxHeader(aoa),H=(aoa[hi]||[]).map((h,i)=>String(h||'').trim()||`Column ${String.fromCharCode(65+(i%26))}`),rows=aoa.slice(hi+1).filter(r=>r.some(x=>String(x).trim()!==''));
@@ -3833,8 +3833,10 @@ function rDx(m){const O=(S.dx||{})[m];if(!O)return page(`<div class="rpTop"><div
   const dxRow=(r,i,id,tot)=>`<tr><td class="r muted">${i+1}</td><td>${esc(r[0])}${r[1]?` <span class="muted mono small">${esc(r[1])}</span>`:''}</td><td class="small muted">${esc(DXCN[r[2]]||'')}</td><td class="r">${N(id+i,r[3])}</td><td class="r">${pctS(r[3],tot)}</td><td>${dxBar(r[3],mx)}</td></tr>`;
   const catTbl=(C,tot,id)=>`<table class="rpTbl"><tr><th>Cause / group</th><th class="r">Visits</th><th class="r">Share</th><th></th></tr>${Object.entries(C).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(DXCN[k]||k)}</td><td class="r">${N(id+k,n)}</td><td class="r">${pctS(n,tot)}</td><td>${dxBar(n,tot,DXGRP[k]==='acc'?'#b4472c':DXGRP[k]==='resp'?'#2f6db5':'#0f5f6a')}</td></tr>`).join('')}</table>`;
   const grpSum=(G,tot)=>{G=G||{};const a=G.acc||0,r=G.resp||0;return `${tile('Accidents & injuries',N('dxa_'+tot,a),pctS(a,tot)+' of visits','')}${tile('Influenza, colds & chest infections',N('dxr_'+tot,r),pctS(r,tot)+' of visits','')}`};
+  const hw=O.how==='visit'?`each visit number (${esc(O.map.visit||'')}) counted once`:O.how==='patient'?`same patient (${esc(O.map.pat||'')}) on the same day in the same department counted as one visit`:'each row counted as one visit (no visit or patient number column found)';
+  const read=O.used!=null?`<div class="rpNote noprint" style="border:1px solid var(--l);border-radius:6px;padding:6px 10px;margin:0 0 8px"><b>How the file was read</b> · ${O.rows.toLocaleString()} rows in the file · ${(O.rows-O.used).toLocaleString()} empty rows skipped · ${(O.used-V).toLocaleString()} rows were extra diagnoses of the same visit · <b>${V.toLocaleString()} visits</b> (${hw}).${O.outM?` ${O.outM} visit${O.outM>1?'s are':' is'} dated outside ${mL(m)} and still counted.`:''}${O.noDate?` ${O.noDate} visit${O.noDate>1?'s have':' has'} no date.`:''}${O.how==='row'?' <b style="color:var(--warn)">Choose the visit number or patient number column below the file name, then press “Work out again”.</b>':''}</div>`:`<div class="rpNote noprint"><b style="color:var(--warn)">Load this month's file again</b> so the app can show how it was read.</div>`;
   const p1=head('Diagnosis Insights',`${mL(m)} · Visit Details · ${V.toLocaleString()} visits`)+
-   `<div class="rpTiles c4">${tile('Visits',N('dx_v',V)+ch(V,prev&&prev.visits),'')}${tile('Patients',N('dx_p',O.patients||'—'),O.patients?`${(V/O.patients).toFixed(2)} visits each`:'')}${tile('Visits with a diagnosis',N('dx_dv',O.dxVisits),pctS(O.dxVisits,V))}${tile('Diagnoses recorded',N('dx_dt',O.dxTotal),`${O.distinct||O.top.length} different`)}</div>
+   read+`<div class="rpTiles c4">${tile('Visits',N('dx_v',V)+ch(V,prev&&prev.visits),'')}${tile('Patients',N('dx_p',O.patients||'—'),O.patients?`${(V/O.patients).toFixed(2)} visits each`:'')}${tile('Visits with a diagnosis',N('dx_dv',O.dxVisits),pctS(O.dxVisits,V))}${tile('Diagnoses recorded',N('dx_dt',O.dxTotal),`${O.distinct||O.top.length} different`)}</div>
     <div class="rpTiles c4">${tile('Emergency (ER)',N('dx_er',O.grp.er),pctS(O.grp.er,V)+' of visits')}${tile('Children (under '+dxSet().child+')',N('dx_ped',O.grp.ped),pctS(O.grp.ped,V))}${tile('OB/GYN',N('dx_ob',O.grp.ob),pctS(O.grp.ob,V))}${tile('Adults (not OB/GYN)',N('dx_ad',O.grp.adult),pctS(O.grp.adult,V))}</div>
     <h2>Who came</h2><div class="rpTwo"><table class="rpTbl"><tr><th>Age</th><th class="r">Visits</th><th class="r">Share</th></tr>${['Under 1','1–4','5–13','14–17','18–44','45–64','65+','Unknown'].filter(b=>O.age[b]).map(b=>`<tr><td>${b}</td><td class="r">${N('dxag_'+b,O.age[b])}</td><td class="r">${pctS(O.age[b],V)}</td></tr>`).join('')}</table>
     <table class="rpTbl"><tr><th>Gender</th><th class="r">Visits</th><th class="r">Share</th></tr>${[['M','Male'],['F','Female'],['U','Not stated']].filter(x=>O.sex[x[0]]).map(([k,l])=>`<tr><td>${l}</td><td class="r">${N('dxsx_'+k,O.sex[k])}</td><td class="r">${pctS(O.sex[k],V)}</td></tr>`).join('')}
