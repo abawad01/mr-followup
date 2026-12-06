@@ -529,11 +529,11 @@ input[type=range]{accent-color:var(--accent)}
         <button type="button" role="tab" data-rp="dept"><b>2 · Department scorecard</b><span>One page per department for its head: vs hospital, standards, physicians.</span></button>
         <button type="button" role="tab" data-rp="impact"><b>3 · Audit impact</b><span>What your audit achieved this month and this year: proof of your work.</span></button>
         <button type="button" role="tab" data-rp="heat"><b>4 · Standards heatmap</b><span>Departments × most missing standards, 3 months: where to train.</span></button>
-        <button type="button" role="tab" data-rp="quarter"><b>5 · Quarterly report</b><span>The hospital's quarterly Medical Record Report, worked out automatically. Export to Word.</span></button><button type="button" role="tab" data-rp="k_del"><b>6 · Delinquent records KPI</b><span>Monthly KPI form, worked out from the audit sample. Export to Word.</span></button><button type="button" role="tab" data-rp="k_inc"><b>7 · Incomplete records KPI</b><span>Monthly KPI form, worked out from the audit sample. Export to Word.</span></button><button type="button" role="tab" data-rp="k_hand"><b>8 · Physician handover KPI</b><span>Monthly KPI form: handover standard met in the sample. Export to Word.</span></button><button type="button" role="tab" data-rp="k_vtes"><b>9 · VTE prophylaxis (surgical) KPI</b><span>Monthly KPI form from your VTE prophylaxis KPI. Export to Word.</span></button><button type="button" role="tab" data-rp="k_vte127"><b>10 · Hospital-associated VTE KPI-127</b><span>Monthly KPI form from the VTE tab. Export to Word.</span></button>
+        <button type="button" role="tab" data-rp="quarter"><b>5 · Quarterly report</b><span>The hospital's quarterly Medical Record Report, worked out automatically. Export to Word.</span></button><button type="button" role="tab" data-rp="k_del"><b>6 · Delinquent records KPI</b><span>Monthly KPI form, worked out from the audit sample. Export to Word.</span></button><button type="button" role="tab" data-rp="k_inc"><b>7 · Incomplete records KPI</b><span>Monthly KPI form, worked out from the audit sample. Export to Word.</span></button><button type="button" role="tab" data-rp="k_hand"><b>8 · Physician handover KPI</b><span>Monthly KPI form: handover standard met in the sample. Export to Word.</span></button><button type="button" role="tab" data-rp="k_vtes"><b>9 · VTE prophylaxis (surgical) KPI</b><span>Monthly KPI form from your VTE prophylaxis KPI. Export to Word.</span></button><button type="button" role="tab" data-rp="k_vte127"><b>10 · Hospital-associated VTE KPI-127</b><span>Monthly KPI form from the VTE tab. Export to Word.</span></button><button type="button" role="tab" data-rp="dx"><b>11 · Diagnosis insights</b><span>Load the month's Visit Details: top diagnoses, departments, ER, children, OB/GYN, accidents vs flu.</span></button>
       </div>
       <div class="rpCtlRow">
-        <label hidden>Report<select id="rpType"><option value="exec">Monthly report (management)</option><option value="dept">Department scorecard</option><option value="impact">Audit impact report</option><option value="heat">Standards heatmap</option><option value="quarter">Quarterly report</option><option value="k_del">Delinquent KPI</option><option value="k_inc">Incomplete KPI</option><option value="k_hand">Handover KPI</option><option value="k_vtes">VTE prophylaxis KPI</option><option value="k_vte127">VTE KPI-127</option></select></label><label id="rpKML" hidden>Reporting month<select id="rpKM"></select></label>
-        <label id="rpQL" hidden>Quarter<select id="rpQ"></select></label><label id="rpSL" hidden>Sample %<input type="number" id="rpSmp" min="1" max="100" style="width:70px"></label><button class="btn" id="rpReS" hidden title="Pick a different random sample">↻ New sample</button>
+        <label hidden>Report<select id="rpType"><option value="exec">Monthly report (management)</option><option value="dept">Department scorecard</option><option value="impact">Audit impact report</option><option value="heat">Standards heatmap</option><option value="quarter">Quarterly report</option><option value="k_del">Delinquent KPI</option><option value="k_inc">Incomplete KPI</option><option value="k_hand">Handover KPI</option><option value="k_vtes">VTE prophylaxis KPI</option><option value="k_vte127">VTE KPI-127</option><option value="dx">Diagnosis insights</option></select></label><label id="rpKML" hidden>Reporting month<select id="rpKM"></select></label>
+        <label id="rpDxL" hidden>Month<select id="rpDxM"></select></label><label id="rpQL" hidden>Quarter<select id="rpQ"></select></label><label id="rpSL" hidden>Sample %<input type="number" id="rpSmp" min="1" max="100" style="width:70px"></label><button class="btn" id="rpReS" hidden title="Pick a different random sample">↻ New sample</button>
         <label id="rpPerL">Period<select id="rpPer"><option value="month">Whole month</option><option value="week">One week</option><option value="custom">From date – to date</option></select></label>
         <label id="rpMonthL">Month<select id="rpMonth"></select></label>
         <label id="rpWeekL" hidden>Week (Sun–Sat)<select id="rpWeek"></select></label>
@@ -554,7 +554,7 @@ input[type=range]{accent-color:var(--accent)}
       <div class="rpBar">
         <button type="button" class="btn" id="rpEdit">Edit numbers &amp; text</button>
         <button type="button" class="btn primary" id="rpWord" hidden>Export to Word</button><button type="button" class="btn" id="rpSmpX" hidden title="The files picked for this sample, as an Excel list">Export sample to Excel</button>
-        <button type="button" class="btn primary" id="rpPrint">Print / Save as PDF</button>
+        <button type="button" class="btn" id="rpDxX" hidden>Export to Excel</button><button type="button" class="btn primary" id="rpPrint">Print / Save as PDF</button>
         <button type="button" class="btn" id="rpCopy">Copy for Word / email</button>
         <button type="button" class="btn" id="rpReset" hidden>Remove my edits</button>
         <span class="small muted" id="rpEdN"></span>
@@ -562,6 +562,7 @@ input[type=range]{accent-color:var(--accent)}
       <div class="rpHint">Edit mode: click any number to switch it between %, count and both, or type your own value. Click any text (risks, actions, findings, comments) to rewrite it. Edits are saved for this report and month only.</div>
     </div>
     <details id="rpKSet" class="panel" hidden><summary><b>KPI report settings</b></summary><div></div></details><details id="rpQMap" class="panel" hidden><summary class="small" style="cursor:pointer"><b>Standards used in the quarterly report</b> · each report row is worked out from these standards (change if needed)</summary><div></div></details>
+    <details id="rpDxBox" class="panel" open hidden><summary><b>Visit Details file</b> <span class="small muted">· load a month, check the columns, settings</span></summary><div></div></details>
     <div id="rpDoc" class="rpDoc"></div>
   </section>
 
@@ -621,7 +622,7 @@ input[type=range]{accent-color:var(--accent)}
           <button type="button" data-open-rp="dept"><b>2 · Department scorecard</b><span>One page per department for its head.</span></button>
           <button type="button" data-open-rp="impact"><b>3 · Audit impact</b><span>What your audit achieved: proof of your work.</span></button>
           <button type="button" data-open-rp="heat"><b>4 · Standards heatmap</b><span>Departments × most missing standards: where to train.</span></button>
-          <button type="button" data-open-rp="quarter"><b>5 · Quarterly report</b><span>The quarterly Medical Record Report, ready as a Word file.</span></button><button type="button" data-open-rp="k_del"><b>6 · Delinquent records KPI</b><span>Monthly KPI form, ready as a Word file.</span></button><button type="button" data-open-rp="k_inc"><b>7 · Incomplete records KPI</b><span>Monthly KPI form, ready as a Word file.</span></button><button type="button" data-open-rp="k_hand"><b>8 · Physician handover KPI</b><span>Monthly KPI form, ready as a Word file.</span></button><button type="button" data-open-rp="k_vtes"><b>9 · VTE prophylaxis (surgical) KPI</b><span>Monthly KPI form, ready as a Word file.</span></button><button type="button" data-open-rp="k_vte127"><b>10 · Hospital-associated VTE KPI-127</b><span>Monthly KPI form, ready as a Word file.</span></button>
+          <button type="button" data-open-rp="quarter"><b>5 · Quarterly report</b><span>The quarterly Medical Record Report, ready as a Word file.</span></button><button type="button" data-open-rp="k_del"><b>6 · Delinquent records KPI</b><span>Monthly KPI form, ready as a Word file.</span></button><button type="button" data-open-rp="k_inc"><b>7 · Incomplete records KPI</b><span>Monthly KPI form, ready as a Word file.</span></button><button type="button" data-open-rp="k_hand"><b>8 · Physician handover KPI</b><span>Monthly KPI form, ready as a Word file.</span></button><button type="button" data-open-rp="k_vtes"><b>9 · VTE prophylaxis (surgical) KPI</b><span>Monthly KPI form, ready as a Word file.</span></button><button type="button" data-open-rp="k_vte127"><b>10 · Hospital-associated VTE KPI-127</b><span>Monthly KPI form, ready as a Word file.</span></button><button type="button" data-open-rp="dx"><b>11 · Diagnosis insights</b><span>Visit Details → diagnoses, departments, ER, children, OB/GYN.</span></button>
         </div>
         <div class="row"><button type="button" class="btn sm" id="privExcl">Excluded files log (still in hospital / repeated)</button></div>
       </div>
@@ -3126,7 +3127,7 @@ setMode();
 .rpPage .rpTop{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;border-bottom:3px solid var(--a);padding-bottom:7px;margin-bottom:10px}
 .rpPage .rpMeta{font-size:8.5pt;color:var(--m);text-align:right}
 .rpPage .rpSub{color:var(--m);font-size:9.5pt;margin-top:3px}
-.rpTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.rpTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.rpTiles.c4{grid-template-columns:repeat(4,1fr)}.rpTiles.c2{grid-template-columns:repeat(2,1fr)}.rpTwo{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
 .rpTile{border:1px solid var(--l);border-radius:5px;padding:6px 9px}
 .rpTile .n{font:700 16pt/1.1 var(--f-display)}
 .rpTile .t{font-size:8pt;text-transform:uppercase;letter-spacing:.05em;color:var(--m);margin-top:2px}
@@ -3626,17 +3627,21 @@ function fillCtl(){const ms=months(),sel=$r('#rpMonth'),cur=sel.value;const st0=
   const kt=$r('#rpType').value.startsWith('k_');$r('#rpKML').hidden=!kt;$r('#rpKSet').hidden=!kt;
   if(kt){const id=$r('#rpType').value.slice(2);['#rpPerL','#rpMonthL','#rpWeekL','#rpD1L','#rpD2L','#rpTrBox','#rpSpanL','#rpFromL','#rpDeptL','#rpTyL'].forEach(x=>$r(x).hidden=true);$r('#rpWord').hidden=false;$r('#rpSmpX').hidden=!KR[id].smp;
     const L=kMonths(),cv=$r('#rpKM').value||(S.settings.rp||{}).rpKM,now=mk(isoDay(new Date()));$r('#rpKM').innerHTML=L.map(x=>`<option value="${x}">${kLong[+x.slice(5,7)-1]} ${x.slice(0,4)}${x===now?' · in progress':''}</option>`).join('');$r('#rpKM').value=L.includes(cv)?cv:(L.find(x=>x<now)||L[0]);
-    if($r('#rpKSet').dataset.id!==id){$r('#rpKSet').dataset.id=id;kSetUI(id)}}}
+    if($r('#rpKSet').dataset.id!==id){$r('#rpKSet').dataset.id=id;kSetUI(id)}}
+  const dxt=$r('#rpType').value==='dx';$r('#rpDxL').hidden=!dxt;$r('#rpDxBox').hidden=!dxt;$r('#rpDxX').hidden=!dxt;
+  if(dxt){['#rpPerL','#rpMonthL','#rpWeekL','#rpD1L','#rpD2L','#rpTrBox','#rpSpanL','#rpFromL','#rpDeptL','#rpTyL','#rpQL','#rpKML','#rpSL','#rpReS','#rpWord','#rpSmpX','#rpQMap','#rpKSet'].forEach(x=>$r(x).hidden=true);
+    const L=Object.keys(S.dx||{}).sort().reverse(),el=$r('#rpDxM'),want=el.dataset.want||el.value;delete el.dataset.want;el.innerHTML=L.map(x=>`<option value="${x}">${mL(x)}</option>`).join('')||'<option value="">No file loaded</option>';el.value=L.includes(want)?want:(L[0]||'');
+    if(!$r('#rpDxBox div').innerHTML)dxPanel()}}
 function renderReports(){if(!$r('#rpType'))return;const st=S.settings.rp||{};
   if(!renderReports.init){renderReports.init=1;for(const k of ['rpType','rpTy','rpFmt','rpMin','rpSpan'])if(st[k]!=null)$r('#'+k).value=st[k]}
   {const el=$r('#rpTeam');if(TEAM){const per={};for(const a of dashAudits()){const n=audBy(a);per[n]=(per[n]||0)+1}
     el.className='rpTeam on';el.innerHTML=`<div style="flex:1;min-width:240px"><b style="color:var(--accent)">Combined reports ON</b> <span class="small">${Object.entries(per).map(([n,c])=>`${esc(n)} <b>${c}</b>`).join(' · ')} files</span><div class="small muted">All reports now include your colleague's files. Your own data is not changed.</div></div><label class="btn sm" for="tmIn">Add more colleague files</label><button type="button" class="btn sm danger" id="rpTeamOff">Remove colleague's data</button>`}
    else{el.className='rpTeam';el.innerHTML=`<div style="flex:1;min-width:240px"><b>Only your files</b><div class="small muted">To report for the whole team, add your colleague's exported Excel files (full and quick). They are used for the reports and Dashboard only, and you can remove them at any time.</div></div><label class="f" style="min-width:150px"><span class="small muted">Colleague name</span><input id="rpTmName" value="${esc($('#tmName').value||S.settings.prep?.mate||'')}" placeholder="e.g. Sara"></label><label class="btn sm primary" for="tmIn">Add colleague's files</label>`}}
-  fillCtl();const t=$r('#rpType').value,m=$r('#rpMonth').value;document.querySelectorAll('#rpCards button').forEach(b=>b.setAttribute('aria-selected',b.dataset.rp===t));const p=m&&t!=='quarter'&&!t.startsWith('k_')?period():null;KEY=t.startsWith('k_')?[t,($r('#rpKM').value||'').slice(0,4)].join('|'):t==='quarter'?['quarter',$r('#rpQ').value].join('|'):[t,t==='heat'?m:p&&p.key,$r('#rpTy').value,t==='dept'?$r('#rpDept').value:t==='heat'?$r('#rpSpan').value+($r('#rpSpan').value==='custom'?$r('#rpFrom').value:''):''].join('|');S.repEdits=S.repEdits||{};ED=S.repEdits[KEY]||{};
+  fillCtl();const t=$r('#rpType').value,m=$r('#rpMonth').value;document.querySelectorAll('#rpCards button').forEach(b=>b.setAttribute('aria-selected',b.dataset.rp===t));const p=m&&t!=='quarter'&&t!=='dx'&&!t.startsWith('k_')?period():null;KEY=t==='dx'?'dx|'+$r('#rpDxM').value:t.startsWith('k_')?[t,($r('#rpKM').value||'').slice(0,4)].join('|'):t==='quarter'?['quarter',$r('#rpQ').value].join('|'):[t,t==='heat'?m:p&&p.key,$r('#rpTy').value,t==='dept'?$r('#rpDept').value:t==='heat'?$r('#rpSpan').value+($r('#rpSpan').value==='custom'?$r('#rpFrom').value:''):''].join('|');S.repEdits=S.repEdits||{};ED=S.repEdits[KEY]||{};
   const n=Object.keys(ED).length;$r('#rpEdN').textContent=n?`${n} edit${n>1?'s':''} in this report`:'';$r('#rpReset').hidden=!n;
-  if(!m&&!t.startsWith('k_')){$r('#rpDoc').innerHTML='<div class="panel"><p class="muted">No audits yet.</p></div>';return}
+  if(!m&&!t.startsWith('k_')&&t!=='dx'){$r('#rpDoc').innerHTML='<div class="panel"><p class="muted">No audits yet.</p></div>';return}
   if(t==='quarter'&&!$r('#rpQ').value){$r('#rpDoc').innerHTML='<div class="panel"><p class="muted">No audits yet.</p></div>';return}
-  const html=t.startsWith('k_')?rKpi(t.slice(2),$r('#rpKM').value):t==='quarter'?rQuarter($r('#rpQ').value):t==='exec'?rExec(p):t==='dept'?rDept(p):t==='impact'?rImpact(p):rHeat(m);
+  const html=t==='dx'?rDx($r('#rpDxM').value):t.startsWith('k_')?rKpi(t.slice(2),$r('#rpKM').value):t==='quarter'?rQuarter($r('#rpQ').value):t==='exec'?rExec(p):t==='dept'?rDept(p):t==='impact'?rImpact(p):rHeat(m);
   $r('#rpDoc').innerHTML=html;$r('#rpDoc').classList.toggle('rpEditing',EDIT)}
 window.renderReports=renderReports;
 function saveEd(){S.repEdits[KEY]=ED;if(!Object.keys(ED).length)delete S.repEdits[KEY];save()}
@@ -3739,6 +3744,137 @@ $r('#rpDoc').addEventListener('click',e=>{const f=e.target.closest('.fig');if(!f
     if(b.dataset.a==='reset'){delete ED[id];saveEd();closePop();renderReports();return}if(b.dataset.a==='ok')apply()});
   inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();apply()}if(ev.key==='Escape')closePop()})});
 document.addEventListener('click',e=>{if(POP&&!POP.contains(e.target))closePop()});
+/* ---------- DIAGNOSIS INSIGHTS: a month's Visit Details file → visits, diagnoses, departments, ER, children, OB/GYN, causes.
+   Only totals are kept (S.dx[month]); names, file numbers and IDs from the file are never stored. ---------- */
+const DXCAT=[['inj','Injuries & accidents',/^[ST]/],['ext','External causes (accidents, falls)',/^[V-Y]/],['covid','COVID-19',/^U0[7-9]/],
+  ['flu','Influenza & pneumonia',/^J(09|1[0-8])/],['uri','Respiratory infections (colds, throat, chest)',/^J(0[0-6]|2[0-2])/],['resp','Asthma, COPD & other respiratory',/^J/],
+  ['gi','Gastroenteritis & gut infections',/^A0[0-9]/],['inf','Other infections (viral, other)',/^[AB]/],['preg','Pregnancy & childbirth',/^O/],['peri','Newborn conditions',/^P/],
+  ['gyn','Gynaecology',/^N(7[0-9]|8[0-9]|9[0-8])/],['uro','Kidney & urinary',/^N/],['diab','Diabetes',/^E1[0-4]/],['endo','Other endocrine & metabolic',/^E/],
+  ['htn','Hypertension',/^I1[0-6]/],['card','Heart & circulation',/^I/],['dig','Digestive',/^K/],['msk','Bones, joints & muscles',/^M/],['skin','Skin',/^L/],
+  ['eye','Eye',/^H[0-5]/],['ear','Ear',/^H[6-9]/],['neuro','Nervous system',/^G/],['ment','Mental health',/^F/],['blood','Blood & immune',/^D[5-8]/],['neo','Tumours',/^(C|D[0-4])/],
+  ['cong','Congenital',/^Q/],['symp','Symptoms only (no final diagnosis)',/^R/],['z','Check-ups, follow-up & screening',/^Z/]];
+const DXTXT=[['inj',/fractur|wound|injur|lacerat|sprain|strain|trauma|burn|contusion|bruis|dislocat|cut\b|bite/i],['ext',/\brta\b|accident|\bfall\b|fell|collision|assault/i],
+  ['flu',/influenza|\bflu\b|pneumonia/i],['covid',/covid|corona/i],['uri',/\burti?\b|tonsil|pharyng|sinusit|bronchi|\bcold\b|laryng|croup|respiratory infection/i],['resp',/asthma|copd|wheez/i],
+  ['gi',/gastroenter|diarrh|vomit|dysentery|food poison/i],['preg',/pregnan|labou?r|deliver|abortion|miscarr|gestation|antenatal|postpartum|caesar|cesarean/i],
+  ['gyn',/menstru|ovar|uter|vagin|pelvic inflam|endometri|cervi/i],['uro',/urinary|uti\b|renal|kidney|stone|cystitis/i],['diab',/diabet|dm\b|hyperglyc/i],
+  ['htn',/hypertens|\bhtn\b|high blood pressure/i],['card',/cardi|heart|angina|infarct|arrhythm|atrial/i],['dig',/abdominal|gastrit|appendic|cholecyst|hepat|hernia|constipat|colitis|peptic/i],
+  ['msk',/back pain|arthrit|myalg|joint|osteo|spondyl/i],['skin',/dermat|eczema|urticar|cellulit|abscess|rash/i],['ear',/otitis|ear\b/i],['eye',/conjunctiv|eye\b/i],
+  ['neuro',/migraine|headache|epilep|seizure|convuls|stroke/i],['ment',/anxiety|depress|psych/i],['symp',/fever|pain|cough|dizz|syncope|fatigue/i],['z',/follow.?up|check.?up|vaccin|screening|routine/i]];
+const DXCN=Object.fromEntries(DXCAT.map(c=>[c[0],c[1]]));DXCN.other='Other / not classified';
+const DXGRP={inj:'acc',ext:'acc',flu:'resp',uri:'resp',resp:'resp',covid:'resp'};
+const dxCode=s=>{const m=String(s||'').toUpperCase().match(/\b([A-TV-Z]\d{2}(?:\.?[0-9A-Z]{1,4})?|U0[7-9](?:\.?\d)?)\b/);return m?m[1].replace(/^([A-Z]\d{2})(\d)/,'$1.$2'):''};
+function dxCatOf(code,txt){if(code){for(const c of DXCAT)if(c[2].test(code))return c[0];return 'other'}for(const [k,re] of DXTXT)if(re.test(txt||''))return k;return 'other'}
+const DXF={visit:[/visit\s*(no|num|id|#)|encounter\s*(no|id)|episode|admission\s*no/i],pat:[/mrn|file\s*(no|num)|patient\s*(id|no|num)|medical\s*record|hospital\s*no/i],
+  date:[/visit\s*date|encounter\s*date|admission\s*date|date\s*of\s*visit|^date$/i,/date/i],dept:[/department|dept|speciality|specialty/i,/clinic|location|unit|service/i],
+  doc:[/doctor|physician|consultant|provider/i],code:[/icd|diag\w*\s*code|dx\s*code|^code$/i],text:[/diagnos|dx\b|description|complaint/i],
+  age:[/^age|age\s*\(|age$/i],dob:[/birth|dob/i],sex:[/gender|^sex/i],type:[/visit\s*type|patient\s*type|encounter\s*type|patient\s*class|class/i]};
+const DXFL={visit:'Visit number',pat:'Patient / file number',date:'Visit date',dept:'Department / clinic',doc:'Doctor',code:'Diagnosis code (ICD)',text:'Diagnosis text',age:'Age',dob:'Date of birth',sex:'Gender',type:'Visit type (OPD / ER / IP)'};
+let DXRAW=null; /* the last file read, kept in memory only, so columns can be changed without loading it again */
+const dxSet=()=>{const s=S.settings.dx=S.settings.dx||{};if(s.child==null)s.child=14;if(!s.ob)s.ob='both';if(s.er==null)s.er='emergency, er, a&e, casualty, طوارئ';return s};
+const dxRe=t=>new RegExp(String(t).split(',').map(x=>x.trim()).filter(Boolean).map(x=>x.length<=3&&/^[a-z&]+$/i.test(x)?`\\b${x.replace(/[&]/g,'\\&')}\\b`:x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')||'^$','i');
+function dxAge(v,dob,vd){if(v!=null&&v!==''){const s=String(v).toLowerCase().trim();if(/^\d+(\.\d+)?$/.test(s))return +s;const y=s.match(/(\d+)\s*(y|yr|year|سنة|سنه)/);if(y)return +y[1];if(/(\d+)\s*(m|mo|month|d|day|w|week|شهر|يوم)/.test(s))return 0;const n=parseFloat(s);if(isFinite(n))return n}
+  if(dob){const b=toIso(dob),d=vd||isoDay(new Date());if(b&&/^\d{4}-\d\d-\d\d/.test(b))return Math.floor((dt(d)-dt(b))/(365.25*DAY))}return null}
+const dxSex=v=>{const s=String(v||'').trim().toLowerCase();return /^(m|male|ذكر)/.test(s)?'M':/^(f|female|أنثى|انثى)/.test(s)?'F':'U'};
+function dxHeader(aoa){let best=0,bi=0;for(let i=0;i<Math.min(15,aoa.length);i++){const r=(aoa[i]||[]).map(x=>String(x||''));let n=0;for(const k in DXF)if(r.some(h=>DXF[k].some(re=>re.test(h))))n++;if(n>best){best=n;bi=i}}return best>=2?bi:0}
+function dxGuess(H){const used=new Set(),m={};for(const k of ['code','text','visit','pat','dob','age','sex','type','dept','doc','date'])for(const re of DXF[k]){const i=H.findIndex((h,j)=>!used.has(j)&&re.test(h));if(i>=0){m[k]=i;used.add(i);break}}
+  if(m.text==null&&m.code!=null){const i=H.findIndex((h,j)=>!used.has(j)&&/desc|name/i.test(h));if(i>=0){m.text=i;used.add(i)}}return m}
+function dxCompute(raw,map,label){const st=dxSet(),erRe=dxRe(st.er),obRe=/obs|gyn|ob\/|o&g|maternity|labou?r|deliver|نساء|ولادة/i,pedRe=/pa?ediat|nicu|picu|neonat|child|أطفال|اطفال/i;
+  const R=raw.rows,V=new Map();const g=(r,k)=>map[k]==null?'':r[map[k]];
+  for(const r of R){const code0=String(g(r,'code')||''),txt0=String(g(r,'text')||'');if(!code0.trim()&&!txt0.trim()&&!String(g(r,'dept')||'').trim()&&!String(g(r,'visit')||'').trim())continue;
+    const vd=toIso(g(r,'date'))||'';const pat=String(g(r,'pat')||'').trim();const key=String(g(r,'visit')||'').trim()||[pat,vd.slice(0,10),g(r,'dept')].join('|');
+    let v=V.get(key);if(!v){v={pat,date:vd.slice(0,10),dept:String(g(r,'dept')||'').trim()||'—',type:String(g(r,'type')||'').trim(),age:dxAge(g(r,'age'),g(r,'dob'),vd.slice(0,10)),sex:dxSex(g(r,'sex')),dx:new Map()};V.set(key,v)}
+    const codes=code0.split(/[;|\n,]+/).map(dxCode).filter(Boolean),texts=txt0.split(/[;|\n]+/).map(x=>x.trim()).filter(Boolean);
+    if(codes.length)codes.forEach((c,i)=>{if(!v.dx.has(c))v.dx.set(c,{code:c,name:texts[i]||texts[0]||c})});
+    else texts.forEach(t=>{const c=dxCode(t),k=c||t.toLowerCase().replace(/\s+/g,' ');if(!v.dx.has(k))v.dx.set(k,{code:c,name:t.replace(/^\s*[A-Z]\d{2}(\.\d+)?\s*[-:]?\s*/,'')||t})})}
+  const months={};for(const v of V.values())if(v.date)months[v.date.slice(0,7)]=(months[v.date.slice(0,7)]||0)+1;
+  const M=Object.entries(months).sort((a,b)=>b[1]-a[1])[0]?.[0]||label||isoDay(new Date()).slice(0,7);
+  const bands=[['Under 1',0,1],['1–4',1,5],['5–13',5,14],['14–17',14,18],['18–44',18,45],['45–64',45,65],['65+',65,999]];
+  const O={m:M,name:raw.name,at:isoDay(new Date()),rows:R.length,visits:0,patients:0,dxVisits:0,dxTotal:0,map:Object.fromEntries(Object.entries(map).map(([k,i])=>[k,raw.H[i]])),
+    from:'',to:'',other:0,cat:{},dept:{},sex:{M:0,F:0,U:0},age:{},grp:{ped:0,ob:0,er:0,adult:0},gv:{},er:{v:0,dx:0,noDx:0,sym:0,cat:{},gv:{},top:[]},ped:{v:0,cat:{},gv:{},top:[]},ob:{v:0,cat:{},gv:{},top:[]},vtype:{},top:[],byDay:{}};
+  const pats=new Set(),top=new Map(),tE=new Map(),tP=new Map(),tO=new Map(),dTop={};const bump=(o,k,n=1)=>{o[k]=(o[k]||0)+n};
+  const add=(mp,d,cat)=>{const k=d.code||d.name.toLowerCase();const x=mp.get(k)||{n:0,code:d.code,name:d.name,cat};x.n++;mp.set(k,x)};
+  for(const v of V.values()){if(v.date&&v.date.slice(0,7)!==M)continue;O.visits++;if(v.pat)pats.add(v.pat);if(v.date){bump(O.byDay,v.date);if(!O.from||v.date<O.from)O.from=v.date;if(v.date>O.to)O.to=v.date}
+    const dx=[...v.dx.values()];dx.forEach(d=>d.cat=dxCatOf(d.code,d.name));const has=dx.length>0;if(has)O.dxVisits++;O.dxTotal+=dx.length;
+    const isEr=erRe.test(v.dept)||erRe.test(v.type),isOb=(st.ob!=='code'&&obRe.test(v.dept))||(st.ob!=='dept'&&dx.some(d=>/^O/.test(d.code||''))),isPed=(v.age!=null&&v.age<st.child)||(v.age==null&&pedRe.test(v.dept));
+    bump(O.sex,v.sex);if(v.age!=null){const b=bands.find(b=>v.age>=b[1]&&v.age<b[2]);if(b)bump(O.age,b[0])}else bump(O.age,'Unknown');if(v.type)bump(O.vtype,v.type);
+    if(isEr)O.grp.er++;if(isOb)O.grp.ob++;if(isPed)O.grp.ped++;if(!isPed&&!isOb)O.grp.adult++;
+    const cats=new Set(dx.map(d=>d.cat));cats.forEach(c=>bump(O.cat,c));if(!has)O.other++;const gs=new Set([...cats].map(c=>DXGRP[c]).filter(Boolean));gs.forEach(g=>{bump(O.gv,g);if(isEr)bump(O.er.gv,g);if(isPed)bump(O.ped.gv,g);if(isOb)bump(O.ob.gv,g)});
+    dx.forEach(d=>{add(top,d,d.cat);if(isEr)add(tE,d,d.cat);if(isPed)add(tP,d,d.cat);if(isOb)add(tO,d,d.cat)});
+    const D=O.dept[v.dept]||(O.dept[v.dept]={v:0,dx:0,ped:0,ob:0,er:0});D.v++;if(has)D.dx++;if(isPed)D.ped++;if(isOb)D.ob++;if(isEr)D.er++;const dm=dTop[v.dept]||(dTop[v.dept]=new Map());dx.forEach(d=>add(dm,d,d.cat));
+    if(isEr){O.er.v++;if(has)O.er.dx++;else O.er.noDx++;if(has&&dx.every(d=>d.cat==='symp'))O.er.sym++;cats.forEach(c=>bump(O.er.cat,c))}
+    if(isPed){O.ped.v++;cats.forEach(c=>bump(O.ped.cat,c))}if(isOb){O.ob.v++;cats.forEach(c=>bump(O.ob.cat,c))}}
+  const L=(mp,n)=>[...mp.values()].sort((a,b)=>b.n-a.n).slice(0,n).map(x=>[x.name,x.code,x.cat,x.n]);
+  O.patients=pats.size;O.top=L(top,300);O.er.top=L(tE,40);O.ped.top=L(tP,30);O.ob.top=L(tO,30);O.distinct=top.size;
+  for(const d in dTop)O.dept[d].top=L(dTop[d],3);return O}
+async function dxLoad(file){try{const wb=await readWB(file),ws=wb.Sheets[wb.SheetNames[0]],aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
+    const hi=dxHeader(aoa),H=(aoa[hi]||[]).map((h,i)=>String(h||'').trim()||`Column ${String.fromCharCode(65+(i%26))}`),rows=aoa.slice(hi+1).filter(r=>r.some(x=>String(x).trim()!==''));
+    DXRAW={name:file.name,H,rows};const map=dxGuess(H);DXRAW.map=map;if(map.code==null&&map.text==null){dxPanel();toast('No diagnosis column found. Choose the columns below.');return}
+    const O=dxCompute(DXRAW,map);dxStore(O)}catch(e){toast('Could not read the file: '+(e.message||e))}}
+function dxStore(O){S.dx=S.dx||{};const had=!!S.dx[O.m];S.dx[O.m]=O;save();$r('#rpDxM').dataset.want=O.m;renderReports();dxPanel();
+  toast(`${had?'Updated':'Added'} ${mL(O.m)}: ${O.visits.toLocaleString()} visits, ${O.dxTotal.toLocaleString()} diagnoses. Only the totals are kept.`)}
+function dxPanel(){const el=$r('#rpDxBox div');if(!el)return;const st=dxSet(),ms=Object.keys(S.dx||{}).sort().reverse();
+  const mapUI=DXRAW?`<div class="small" style="margin-top:8px"><b>Columns in ${esc(DXRAW.name)}</b> <span class="muted">(${DXRAW.rows.length.toLocaleString()} rows; found automatically, change any that are wrong)</span></div>
+    <div class="row" style="gap:6px 14px;flex-wrap:wrap">${Object.keys(DXFL).map(k=>`<label class="small">${DXFL[k]}<select data-dxmap="${k}" style="max-width:220px"><option value="">— none —</option>${DXRAW.H.map((h,i)=>`<option value="${i}" ${DXRAW.map[k]===i?'selected':''}>${esc(h)}</option>`).join('')}</select></label>`).join('')}</div>
+    <div class="row"><label class="small">Month (only if the file has no visit dates)<input type="month" id="dxMon" value="${esc(DXRAW.m||'')}" style="width:160px"></label><button class="btn primary sm" type="button" id="dxRun">Work out again with these columns</button></div>`:'';
+  el.innerHTML=`<div class="row"><label class="btn primary" for="dxIn">Load Visit Details (Excel)</label><input type="file" id="dxIn" accept=".xlsx,.xls,.csv" hidden><span class="small muted">One month per file (about 1,400–1,500 visits). The file is read in this browser; only totals are saved, never names, file numbers or IDs.</span></div>
+   ${mapUI}
+   <div class="row" style="gap:6px 16px;margin-top:8px"><label class="small">Child = younger than<input type="number" id="dxChild" value="${st.child}" min="1" max="21" style="width:64px"> years</label>
+    <label class="small">OB/GYN = <select id="dxOb" style="width:auto"><option value="both" ${st.ob==='both'?'selected':''}>OB/GYN department or pregnancy code (O)</option><option value="dept" ${st.ob==='dept'?'selected':''}>OB/GYN department only</option><option value="code" ${st.ob==='code'?'selected':''}>pregnancy code (O) only</option></select></label>
+    <label class="small" style="flex:1;min-width:240px">ER = department or visit type containing<input id="dxEr" value="${esc(st.er)}"></label></div>
+   ${ms.length?`<div class="small" style="margin-top:8px"><b>Months loaded:</b> ${ms.map(m=>`${mL(m)} <span class="muted">(${S.dx[m].visits.toLocaleString()} visits)</span> <button class="btn sm" type="button" data-dxdel="${m}" title="Remove this month">✕</button>`).join(' · ')}</div>`:''}
+   <p class="small muted" style="margin:6px 0 0">After changing these settings, load the file again (or press “Work out again”) so the numbers follow them.</p>`}
+const pctS=(n,d)=>d?(Math.round(n/d*1000)/10)+'%':'—';
+const dxBar=(n,max,c='#0f5f6a')=>`<span style="display:inline-block;height:9px;border-radius:3px;background:${c};width:${max?Math.max(2,Math.round(n/max*120)):0}px;vertical-align:middle"></span>`;
+function rDx(m){const O=(S.dx||{})[m];if(!O)return page(`<div class="rpTop"><div><h1>Diagnosis Insights</h1><div class="rpSub">No Visit Details loaded yet</div></div></div><p>Load the month's <b>Visit Details</b> Excel file in the panel above. The app counts visits, diagnoses, departments, ER visits, children and OB/GYN, and groups the diagnoses by cause (accidents and injuries, influenza and chest infections, chronic diseases, pregnancy …).</p>`);
+  const prev=(S.dx||{})[mShift(m,-1)],V=O.visits,cats=Object.entries(O.cat).sort((a,b)=>b[1]-a[1]),depts=Object.entries(O.dept).sort((a,b)=>b[1].v-a[1].v),mx=O.top[0]?O.top[0][3]:0;
+  const ch=(a,b)=>b==null||!b?'':(()=>{const d=a-b,p=b?Math.round(d/b*100):0;return ` <span class="small" style="color:${d>=0?'#0f5f6a':'#b4472c'}">${d>=0?'▲':'▼'} ${Math.abs(p)}% vs ${mL(mShift(m,-1)).split(' ')[0]}</span>`})();
+  const foot2=`<div class="rpFoot"><span>Source: ${esc(O.name)} · ${O.rows.toLocaleString()} rows · ${fmtD(O.from)} – ${fmtD(O.to)}. A visit can have more than one diagnosis.</span><span>MR Follow-up</span></div>`;
+  const dxRow=(r,i,id,tot)=>`<tr><td class="r muted">${i+1}</td><td>${esc(r[0])}${r[1]?` <span class="muted mono small">${esc(r[1])}</span>`:''}</td><td class="small muted">${esc(DXCN[r[2]]||'')}</td><td class="r">${N(id+i,r[3])}</td><td class="r">${pctS(r[3],tot)}</td><td>${dxBar(r[3],mx)}</td></tr>`;
+  const catTbl=(C,tot,id)=>`<table class="rpTbl"><tr><th>Cause / group</th><th class="r">Visits</th><th class="r">Share</th><th></th></tr>${Object.entries(C).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(DXCN[k]||k)}</td><td class="r">${N(id+k,n)}</td><td class="r">${pctS(n,tot)}</td><td>${dxBar(n,tot,DXGRP[k]==='acc'?'#b4472c':DXGRP[k]==='resp'?'#2f6db5':'#0f5f6a')}</td></tr>`).join('')}</table>`;
+  const grpSum=(G,tot)=>{G=G||{};const a=G.acc||0,r=G.resp||0;return `${tile('Accidents & injuries',N('dxa_'+tot,a),pctS(a,tot)+' of visits','')}${tile('Influenza, colds & chest infections',N('dxr_'+tot,r),pctS(r,tot)+' of visits','')}`};
+  const p1=head('Diagnosis Insights',`${mL(m)} · Visit Details · ${V.toLocaleString()} visits`)+
+   `<div class="rpTiles c4">${tile('Visits',N('dx_v',V)+ch(V,prev&&prev.visits),'')}${tile('Patients',N('dx_p',O.patients||'—'),O.patients?`${(V/O.patients).toFixed(2)} visits each`:'')}${tile('Visits with a diagnosis',N('dx_dv',O.dxVisits),pctS(O.dxVisits,V))}${tile('Diagnoses recorded',N('dx_dt',O.dxTotal),`${O.distinct||O.top.length} different`)}</div>
+    <div class="rpTiles c4">${tile('Emergency (ER)',N('dx_er',O.grp.er),pctS(O.grp.er,V)+' of visits')}${tile('Children (under '+dxSet().child+')',N('dx_ped',O.grp.ped),pctS(O.grp.ped,V))}${tile('OB/GYN',N('dx_ob',O.grp.ob),pctS(O.grp.ob,V))}${tile('Adults (not OB/GYN)',N('dx_ad',O.grp.adult),pctS(O.grp.adult,V))}</div>
+    <h2>Who came</h2><div class="rpTwo"><table class="rpTbl"><tr><th>Age</th><th class="r">Visits</th><th class="r">Share</th></tr>${['Under 1','1–4','5–13','14–17','18–44','45–64','65+','Unknown'].filter(b=>O.age[b]).map(b=>`<tr><td>${b}</td><td class="r">${N('dxag_'+b,O.age[b])}</td><td class="r">${pctS(O.age[b],V)}</td></tr>`).join('')}</table>
+    <table class="rpTbl"><tr><th>Gender</th><th class="r">Visits</th><th class="r">Share</th></tr>${[['M','Male'],['F','Female'],['U','Not stated']].filter(x=>O.sex[x[0]]).map(([k,l])=>`<tr><td>${l}</td><td class="r">${N('dxsx_'+k,O.sex[k])}</td><td class="r">${pctS(O.sex[k],V)}</td></tr>`).join('')}
+    ${Object.keys(O.vtype).length?`<tr><th>Visit type</th><th></th><th></th></tr>${Object.entries(O.vtype).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,n])=>`<tr><td>${esc(k)}</td><td class="r">${N('dxvt_'+k,n)}</td><td class="r">${pctS(n,V)}</td></tr>`).join('')}`:''}</table></div>
+    <h2>What brought them</h2><div class="rpTiles c2">${grpSum(O.gv,V)}</div>${catTbl(Object.fromEntries(cats.slice(0,14)),V,'dxc_')}
+    ${OPT('Comments','dx_c1','Write what these numbers mean for the hospital…')}`+foot2;
+  const p2=head('Top diagnoses',`${mL(m)} · the 25 most frequent diagnoses (visits with that diagnosis)`)+
+   `<table class="rpTbl"><tr><th class="r">#</th><th>Diagnosis</th><th>Group</th><th class="r">Visits</th><th class="r">Share</th><th></th></tr>${O.top.slice(0,25).map((r,i)=>dxRow(r,i,'dxt_',V)).join('')}</table>`+
+   (prev?`<h2>Compared with ${mL(mShift(m,-1))}</h2><table class="rpTbl"><tr><th>Group</th><th class="r">${mL(mShift(m,-1))}</th><th class="r">${mL(m)}</th><th class="r">Change</th></tr>${cats.slice(0,10).map(([k,n])=>{const p=prev.cat[k]||0;return `<tr><td>${esc(DXCN[k]||k)}</td><td class="r">${p}</td><td class="r">${n}</td><td class="r" style="color:${n>=p?'#b4472c':'#0f5f6a'}">${p?(n>=p?'+':'')+Math.round((n-p)/p*100)+'%':'new'}</td></tr>`}).join('')}<tr><td><b>All visits</b></td><td class="r"><b>${prev.visits}</b></td><td class="r"><b>${V}</b></td><td class="r"><b>${prev.visits?(V>=prev.visits?'+':'')+Math.round((V-prev.visits)/prev.visits*100)+'%':''}</b></td></tr></table>`:'')+foot2;
+  const p3=head('Departments',`${mL(m)} · visits by department or clinic, busiest first`)+
+   `<table class="rpTbl"><tr><th>Department / clinic</th><th class="r">Visits</th><th class="r">Share</th><th class="r">With diagnosis</th><th>Most common diagnoses</th></tr>${depts.slice(0,30).map(([d,x])=>`<tr><td>${esc(d)}</td><td class="r">${N('dxd_'+d,x.v)}</td><td class="r">${pctS(x.v,V)}</td><td class="r">${pctS(x.dx,x.v)}</td><td class="small">${(x.top||[]).map(t=>`${esc(t[0])} <span class="muted">(${t[3]})</span>`).join(' · ')}</td></tr>`).join('')}</table>${depts.length>30?`<p class="rpNote">${depts.length-30} smaller departments not shown.</p>`:''}`+foot2;
+  const E=O.er,mE=E.top[0]?E.top[0][3]:0;
+  const p4=head('Emergency department',`${mL(m)} · ER visits`)+
+   `<div class="rpTiles c4">${tile('Received in ER',N('dxe_v',E.v),pctS(E.v,V)+' of all visits')}${tile('Diagnosed',N('dxe_d',E.dx),pctS(E.dx,E.v))}${tile('No diagnosis recorded',N('dxe_n',E.noDx),pctS(E.noDx,E.v),E.noDx?'warn':'')}${tile('Symptoms only (R codes)',N('dxe_s',E.sym),pctS(E.sym,E.v))}</div>
+    ${E.v?`<h2>Why they came to ER</h2><div class="rpTiles c2">${grpSum(E.gv,E.v)}</div>${catTbl(Object.fromEntries(Object.entries(E.cat).sort((a,b)=>b[1]-a[1]).slice(0,10)),E.v,'dxec_')}
+    <h2>Top ER diagnoses</h2><table class="rpTbl"><tr><th class="r">#</th><th>Diagnosis</th><th>Group</th><th class="r">Visits</th><th class="r">Share</th><th></th></tr>${E.top.slice(0,15).map((r,i)=>`<tr><td class="r muted">${i+1}</td><td>${esc(r[0])}${r[1]?` <span class="muted mono small">${esc(r[1])}</span>`:''}</td><td class="small muted">${esc(DXCN[r[2]]||'')}</td><td class="r">${N('dxet_'+i,r[3])}</td><td class="r">${pctS(r[3],E.v)}</td><td>${dxBar(r[3],mE,'#b4472c')}</td></tr>`).join('')}</table>`:'<p class="rpNote">No ER visits found. Check the ER words in the panel above, or the Department and Visit type columns.</p>'}`+foot2;
+  const grpPage=(t,G,id,c)=>G.v?`<h2>${t} · ${G.v.toLocaleString()} visits</h2><div class="rpTwo"><table class="rpTbl"><tr><th>Top diagnoses</th><th class="r">Visits</th></tr>${G.top.slice(0,10).map((r,i)=>`<tr><td>${esc(r[0])}${r[1]?` <span class="muted mono small">${esc(r[1])}</span>`:''}</td><td class="r">${N(id+'t'+i,r[3])}</td></tr>`).join('')}</table>
+    <table class="rpTbl"><tr><th>Group</th><th class="r">Visits</th><th class="r">Share</th></tr>${Object.entries(G.cat).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>`<tr><td>${esc(DXCN[k]||k)}</td><td class="r">${N(id+'c'+k,n)}</td><td class="r">${pctS(n,G.v)}</td></tr>`).join('')}</table></div>`:`<h2>${t}</h2><p class="rpNote">None found.</p>`;
+  const p5=head('Children and OB/GYN',`${mL(m)} · children under ${dxSet().child} and OB/GYN patients`)+grpPage('Children (under '+dxSet().child+')',O.ped,'dxp_')+grpPage('OB/GYN',O.ob,'dxo_')+
+   `<p class="rpNote">Children: age under ${dxSet().child} (or a paediatric department when age is missing). OB/GYN: ${dxSet().ob==='both'?'OB/GYN department or a pregnancy code (O00–O9A)':dxSet().ob==='dept'?'OB/GYN department':'a pregnancy code (O00–O9A)'}. Groups follow ICD-10 chapters when a code is present, otherwise key words in the diagnosis text.</p>`+foot2;
+  return [p1,p2,p3,p4,p5].map(page).join('')}
+function dxXlsx(m){const O=(S.dx||{})[m];if(!O)return null;const V=O.visits,h=a=>a.map(x=>[x,1]),c=v=>[v,3],t=v=>[v,8];
+  const top=[[[`Diagnosis insights · ${mL(m)} · top diagnoses`,2],...Array(5).fill(['',2])],h(['#','Diagnosis','ICD-10','Group','Visits','Share'])].concat(O.top.map((r,i)=>[c(i+1),t(r[0]),c(r[1]||''),t(DXCN[r[2]]||''),c(r[3]),c(pctS(r[3],V))]));
+  const dep=[[[`Departments · ${mL(m)}`,2],...Array(5).fill(['',2])],h(['Department / clinic','Visits','Share','With diagnosis','Children','OB/GYN'])].concat(Object.entries(O.dept).sort((a,b)=>b[1].v-a[1].v).map(([d,x])=>[t(d),c(x.v),c(pctS(x.v,V)),c(x.dx),c(x.ped),c(x.ob)]));
+  const sum=[[[`Diagnosis insights · ${mL(m)}`,9]],null,...[['Visits',V],['Patients',O.patients],['Visits with a diagnosis',O.dxVisits],['Diagnoses recorded',O.dxTotal],['ER visits',O.grp.er],['ER diagnosed',O.er.dx],['ER no diagnosis',O.er.noDx],['Children',O.grp.ped],['OB/GYN',O.grp.ob],['Source file',O.name]].map(([a,b])=>[[a,10],[b,11]]),null,h(['Group / cause','Visits','Share'])]
+   .concat(Object.entries(O.cat).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[t(DXCN[k]||k),c(n),c(pctS(n,V))]));
+  const er=[[[`ER · ${mL(m)} · top diagnoses`,2],...Array(4).fill(['',2])],h(['#','Diagnosis','ICD-10','Group','Visits'])].concat(O.er.top.map((r,i)=>[c(i+1),t(r[0]),c(r[1]||''),t(DXCN[r[2]]||''),c(r[3])]));
+  return xlsxStyled([{name:'Summary',rows:sum,cols:[34,16,12]},{name:'Top diagnoses',rows:top,cols:[5,50,10,34,9,9],freeze:3,merges:['A1:F1']},{name:'Departments',rows:dep,cols:[34,9,9,14,9,9],freeze:3,merges:['A1:F1']},{name:'ER',rows:er,cols:[5,50,10,34,9],freeze:3,merges:['A1:E1']}])}
+$r('#rpDxBox').addEventListener('change',async e=>{const t=e.target,st=dxSet();
+  if(t.id==='dxIn'){const f=t.files[0];t.value='';if(f)await dxLoad(f);return}
+  if(t.dataset.dxmap&&DXRAW){DXRAW.map[t.dataset.dxmap]=t.value===''?undefined:+t.value;return}
+  if(t.id==='dxMon'&&DXRAW){DXRAW.m=t.value;return}
+  if(t.id==='dxChild'){st.child=Math.max(1,Math.min(21,+t.value||14));save();return}
+  if(t.id==='dxOb'){st.ob=t.value;save();return}
+  if(t.id==='dxEr'){st.er=t.value;save();return}});
+$r('#rpDxBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='dxRun'&&DXRAW){const map={};for(const k in DXRAW.map)if(DXRAW.map[k]!=null)map[k]=DXRAW.map[k];if(map.code==null&&map.text==null){toast('Choose a diagnosis code or text column');return}dxStore(dxCompute(DXRAW,map,DXRAW.m||''));return}
+  if(b.dataset.dxdel){const m=b.dataset.dxdel,old=S.dx[m];delete S.dx[m];save();renderReports();dxPanel();toast(`${mL(m)} removed`,()=>{S.dx[m]=old;save();renderReports();dxPanel()})}});
+$r('#rpDxM').addEventListener('change',()=>{closePop();renderReports()});
+$r('#rpDxX').addEventListener('click',()=>{const m=$r('#rpDxM').value,b=m&&dxXlsx(m);if(!b){toast('Load a Visit Details file first');return}saveFile(`Diagnosis_Insights_${m}.xlsx`,new Blob([b],{type:XLSXM}),XLSXM)});
+
 /* ---------- API for the Assistant tab: reports built outside the Reports screen, each with its own edits ---------- */
 function withKeyS(key,fn){const k0=KEY,e0=ED;KEY=key;ED=(S.repEdits||{})[key]||{};try{return fn()}finally{KEY=k0;ED=e0}}
 async function withKey(key,fn){const k0=KEY,e0=ED;KEY=key;ED=(S.repEdits||{})[key]||{};try{return await fn()}finally{KEY=k0;ED=e0}}
