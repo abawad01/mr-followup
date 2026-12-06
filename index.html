@@ -533,7 +533,7 @@ input[type=range]{accent-color:var(--accent)}
       </div>
       <div class="rpCtlRow">
         <label hidden>Report<select id="rpType"><option value="exec">Monthly report (management)</option><option value="dept">Department scorecard</option><option value="impact">Audit impact report</option><option value="heat">Standards heatmap</option><option value="quarter">Quarterly report</option><option value="k_del">Delinquent KPI</option><option value="k_inc">Incomplete KPI</option><option value="k_hand">Handover KPI</option><option value="k_vtes">VTE prophylaxis KPI</option><option value="k_vte127">VTE KPI-127</option><option value="dx">Diagnosis insights</option></select></label><label id="rpKML" hidden>Reporting month<select id="rpKM"></select></label>
-        <label id="rpDxL" hidden>Month<select id="rpDxM"></select></label><label id="rpQL" hidden>Quarter<select id="rpQ"></select></label><label id="rpSL" hidden>Sample %<input type="number" id="rpSmp" min="1" max="100" style="width:70px"></label><button class="btn" id="rpReS" hidden title="Pick a different random sample">↻ New sample</button>
+        <label id="rpDxL" hidden>Month<select id="rpDxM"></select></label><label id="rpLangL" hidden>Report language<select id="rpLang"><option value="en">English</option><option value="ar">العربية</option></select></label><label id="rpQL" hidden>Quarter<select id="rpQ"></select></label><label id="rpSL" hidden>Sample %<input type="number" id="rpSmp" min="1" max="100" style="width:70px"></label><button class="btn" id="rpReS" hidden title="Pick a different random sample">↻ New sample</button>
         <label id="rpPerL">Period<select id="rpPer"><option value="month">Whole month</option><option value="week">One week</option><option value="custom">From date – to date</option></select></label>
         <label id="rpMonthL">Month<select id="rpMonth"></select></label>
         <label id="rpWeekL" hidden>Week (Sun–Sat)<select id="rpWeek"></select></label>
@@ -3128,7 +3128,7 @@ setMode();
 .rpPage .rpTop{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;border-bottom:3px solid var(--a);padding-bottom:7px;margin-bottom:10px}
 .rpPage .rpMeta{font-size:8.5pt;color:var(--m);text-align:right}
 .rpPage .rpSub{color:var(--m);font-size:9.5pt;margin-top:3px}
-.rpTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.rpTiles.c4{grid-template-columns:repeat(4,1fr)}.rpTiles.c2{grid-template-columns:repeat(2,1fr)}.rpTwo{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.dxGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.dxCh{border:1px solid var(--l);border-radius:6px;padding:8px 10px;break-inside:avoid;min-width:0}.dxCh.wide{grid-column:1/-1}.dxCh h3{margin:0 0 6px;font:700 10pt var(--f-body)}.rpPage table.dxHeat{table-layout:fixed}.rpPage .dxHeat td,.rpPage .dxHeat th{border:1px solid #fff;text-align:center;padding:3px 2px;font-size:7.8pt;vertical-align:middle;text-transform:none;letter-spacing:0;color:inherit}.rpPage .dxHeat th{color:#5b6b72;font-weight:600;line-height:1.15}.rpPage .dxHeat td.l{text-align:left;width:22%;white-space:normal;line-height:1.15;font-size:8pt}.dxHeat.days td{height:30px}.rpPage .dxHeat.days td.l{width:9%}.rpPage .dxHeat th.v{font-size:7pt;word-break:break-word}
+.rpTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.rpTiles.c4{grid-template-columns:repeat(4,1fr)}.rpTiles.c2{grid-template-columns:repeat(2,1fr)}.rpTwo{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.dxGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.dxCh{border:1px solid var(--l);border-radius:6px;padding:8px 10px;break-inside:avoid;min-width:0}.dxCh.wide{grid-column:1/-1}.dxCh h3{margin:0 0 6px;font:700 10pt var(--f-body)}.rpPage table.dxHeat{table-layout:fixed}.rpPage .dxHeat td,.rpPage .dxHeat th{border:1px solid #fff;text-align:center;padding:3px 2px;font-size:7.8pt;vertical-align:middle;text-transform:none;letter-spacing:0;color:inherit}.rpPage .dxHeat th{color:#5b6b72;font-weight:600;line-height:1.15}.rpPage .dxHeat td.l{text-align:left;width:22%;white-space:normal;line-height:1.15;font-size:8pt}.dxHeat.days td{height:30px}.rpPage[dir=rtl]{direction:rtl;text-align:right;font-family:'Segoe UI',Tahoma,'IBM Plex Sans Arabic',var(--f-body),sans-serif}.rpPage[dir=rtl] h1,.rpPage[dir=rtl] h2,.rpPage[dir=rtl] h3{font-family:inherit;letter-spacing:0}.rpPage[dir=rtl] th{text-align:right;letter-spacing:0;text-transform:none;font-size:8pt}.rpPage[dir=rtl] .r{text-align:left}.rpPage[dir=rtl] .rpMeta{text-align:left}.rpPage[dir=rtl] .rpTile .t{letter-spacing:0;text-transform:none;font-size:8.5pt}.rpPage[dir=rtl] .dxHeat td.l{text-align:right}.rpPage[dir=rtl] .mono{direction:ltr;unicode-bidi:isolate}.rpPage .dxHeat.days td.l{width:9%}.rpPage .dxHeat th.v{font-size:7pt;word-break:break-word}
 .rpTile{border:1px solid var(--l);border-radius:5px;padding:6px 9px}
 .rpTile .n{font:700 16pt/1.1 var(--f-display)}
 .rpTile .t{font-size:8pt;text-transform:uppercase;letter-spacing:.05em;color:var(--m);margin-top:2px}
@@ -3629,7 +3629,7 @@ function fillCtl(){const ms=months(),sel=$r('#rpMonth'),cur=sel.value;const st0=
   if(kt){const id=$r('#rpType').value.slice(2);['#rpPerL','#rpMonthL','#rpWeekL','#rpD1L','#rpD2L','#rpTrBox','#rpSpanL','#rpFromL','#rpDeptL','#rpTyL'].forEach(x=>$r(x).hidden=true);$r('#rpWord').hidden=false;$r('#rpSmpX').hidden=!KR[id].smp;
     const L=kMonths(),cv=$r('#rpKM').value||(S.settings.rp||{}).rpKM,now=mk(isoDay(new Date()));$r('#rpKM').innerHTML=L.map(x=>`<option value="${x}">${kLong[+x.slice(5,7)-1]} ${x.slice(0,4)}${x===now?' · in progress':''}</option>`).join('');$r('#rpKM').value=L.includes(cv)?cv:(L.find(x=>x<now)||L[0]);
     if($r('#rpKSet').dataset.id!==id){$r('#rpKSet').dataset.id=id;kSetUI(id)}}
-  const dxt=$r('#rpType').value==='dx';$r('#rpDxL').hidden=!dxt;$r('#rpDxBox').hidden=!dxt;$r('#rpDxCh').hidden=!dxt;if(dxt)dxChUI();$r('#rpDxX').hidden=!dxt;
+  const dxt=$r('#rpType').value==='dx';$r('#rpDxL').hidden=!dxt;$r('#rpLangL').hidden=!dxt;$r('#rpLang').value=rpLang();$r('#rpDxBox').hidden=!dxt;$r('#rpDxCh').hidden=!dxt;if(dxt)dxChUI();$r('#rpDxX').hidden=!dxt;
   if(dxt){['#rpPerL','#rpMonthL','#rpWeekL','#rpD1L','#rpD2L','#rpTrBox','#rpSpanL','#rpFromL','#rpDeptL','#rpTyL','#rpQL','#rpKML','#rpSL','#rpReS','#rpWord','#rpSmpX','#rpQMap','#rpKSet'].forEach(x=>$r(x).hidden=true);
     const L=Object.keys(S.dx||{}).sort().reverse(),el=$r('#rpDxM'),want=el.dataset.want||el.value;delete el.dataset.want;el.innerHTML=L.map(x=>`<option value="${x}">${mL(x)}</option>`).join('')||'<option value="">No file loaded</option>';el.value=L.includes(want)?want:(L[0]||'');
     if(!$r('#rpDxBox div').innerHTML)dxPanel()}}
@@ -3643,7 +3643,7 @@ function renderReports(){if(!$r('#rpType'))return;const st=S.settings.rp||{};
   if(!m&&!t.startsWith('k_')&&t!=='dx'){$r('#rpDoc').innerHTML='<div class="panel"><p class="muted">No audits yet.</p></div>';return}
   if(t==='quarter'&&!$r('#rpQ').value){$r('#rpDoc').innerHTML='<div class="panel"><p class="muted">No audits yet.</p></div>';return}
   const html=t==='dx'?rDx($r('#rpDxM').value):t.startsWith('k_')?rKpi(t.slice(2),$r('#rpKM').value):t==='quarter'?rQuarter($r('#rpQ').value):t==='exec'?rExec(p):t==='dept'?rDept(p):t==='impact'?rImpact(p):rHeat(m);
-  $r('#rpDoc').innerHTML=html;$r('#rpDoc').classList.toggle('rpEditing',EDIT)}
+  $r('#rpDoc').innerHTML=t==='dx'&&rpLang()==='ar'?toArabic(html):html;$r('#rpDoc').classList.toggle('rpEditing',EDIT)}
 window.renderReports=renderReports;
 function saveEd(){S.repEdits[KEY]=ED;if(!Object.keys(ED).length)delete S.repEdits[KEY];save()}
 function persist(){S.settings.rp=Object.assign(S.settings.rp||{},{rpType:$r('#rpType').value,rpTy:$r('#rpTy').value,rpFmt:$r('#rpFmt').value,rpMin:$r('#rpMin').value,rpPer:$r('#rpPer').value,rpTrBy:$r('#rpTrBy').value,rpTrFrom:$r('#rpTrFrom').value,rpTrTo:$r('#rpTrTo').value,rpD1:$r('#rpD1').value,rpD2:$r('#rpD2').value});save()}
@@ -3877,6 +3877,7 @@ $r('#rpDxBox').addEventListener('click',e=>{const b=e.target.closest('button');i
   if(b.id==='dxRun'&&DXRAW){const map={};for(const k in DXRAW.map)if(DXRAW.map[k]!=null)map[k]=DXRAW.map[k];if(map.code==null&&map.text==null){toast('Choose a diagnosis code or text column');return}dxStore(dxCompute(DXRAW,map,DXRAW.m||''));return}
   if(b.dataset.dxdel){const m=b.dataset.dxdel,old=S.dx[m];delete S.dx[m];save();renderReports();dxPanel();toast(`${mL(m)} removed`,()=>{S.dx[m]=old;save();renderReports();dxPanel()})}});
 $r('#rpDxM').addEventListener('change',()=>{closePop();renderReports()});
+$r('#rpLang').addEventListener('change',()=>{S.settings.rp=Object.assign(S.settings.rp||{},{lang:$r('#rpLang').value});save();renderReports()});
 $r('#rpDxX').addEventListener('click',()=>{const m=$r('#rpDxM').value,b=m&&dxXlsx(m);if(!b){toast('Load a Visit Details file first');return}saveFile(`Diagnosis_Insights_${m}.xlsx`,new Blob([b],{type:XLSXM}),XLSXM)});
 
 /* ---------- Diagnosis insights: charts you switch on (drawn as SVG, so they print and work offline) ---------- */
@@ -3925,6 +3926,46 @@ function dxCharts(m){const O=(S.dx||{})[m],on=dxCh();if(!O)return '';const sel=D
   return page(head('Diagnosis Insights · charts',`${mL(m)} · ${V.toLocaleString()} visits`)+`<div class="dxGrid">${out.filter(Boolean).join('')}</div>`)}
 function dxChUI(){const el=$r('#rpDxCh');if(!el)return;const on=dxCh();el.innerHTML=`<span class="small"><b>Charts</b> <span class="muted">click to add or remove</span></span>${DXCH.map(([k,l])=>`<button type="button" class="btn sm${on[k]?' primary':''}" data-dxch="${k}" aria-pressed="${!!on[k]}">${l}</button>`).join('')}<button type="button" class="btn sm" data-dxch="*all">All</button><button type="button" class="btn sm" data-dxch="*none">None</button>`}
 $r('#rpDxCh').addEventListener('click',e=>{const b=e.target.closest('[data-dxch]');if(!b)return;const k=b.dataset.dxch,on=dxCh();if(k==='*all')DXCH.forEach(c=>on[c[0]]=true);else if(k==='*none')DXCH.forEach(c=>on[c[0]]=false);else on[k]=!on[k];save();dxChUI();renderReports()});
+
+/* ---------- report language: the diagnosis report printed in Arabic (labels only; diagnosis and department names stay as in the file) ---------- */
+const AR_MON={Jan:'يناير',Feb:'فبراير',Mar:'مارس',Apr:'أبريل',May:'مايو',Jun:'يونيو',Jul:'يوليو',Aug:'أغسطس',Sep:'سبتمبر',Oct:'أكتوبر',Nov:'نوفمبر',Dec:'ديسمبر'};
+const AR_DAY={Sun:'الأحد',Mon:'الإثنين',Tue:'الثلاثاء',Wed:'الأربعاء',Thu:'الخميس',Fri:'الجمعة',Sat:'السبت'};
+const AR_CAT={inj:'الإصابات والحوادث',ext:'أسباب خارجية (حوادث، سقوط)',covid:'كوفيد-19',flu:'الإنفلونزا والالتهاب الرئوي',uri:'التهابات الجهاز التنفسي (برد، حلق، صدر)',resp:'الربو والانسداد الرئوي وأمراض تنفسية أخرى',
+  gi:'النزلات المعوية والتهابات الأمعاء',inf:'أمراض معدية أخرى',preg:'الحمل والولادة',peri:'حالات حديثي الولادة',gyn:'أمراض النساء',uro:'الكلى والمسالك البولية',diab:'السكري',endo:'الغدد والتمثيل الغذائي',
+  htn:'ارتفاع ضغط الدم',card:'القلب والدورة الدموية',dig:'الجهاز الهضمي',msk:'العظام والمفاصل والعضلات',skin:'الجلدية',eye:'العيون',ear:'الأذن',neuro:'الجهاز العصبي',ment:'الصحة النفسية',
+  blood:'الدم والمناعة',neo:'الأورام',cong:'العيوب الخلقية',symp:'أعراض فقط (بدون تشخيص نهائي)',z:'فحوصات ومتابعة وكشف مبكر',other:'أخرى / غير مصنفة'};
+const AR_SHORT={inj:'الإصابات',ext:'الحوادث والسقوط',covid:'كوفيد-19',flu:'الإنفلونزا والرئوي',uri:'التهابات تنفسية',resp:'الربو والانسداد',gi:'النزلات المعوية',inf:'أمراض معدية',preg:'الحمل',peri:'حديثو الولادة',gyn:'النساء',uro:'المسالك البولية',
+  diab:'السكري',endo:'الغدد',htn:'الضغط',card:'القلب',dig:'الهضمي',msk:'العظام والمفاصل',skin:'الجلدية',eye:'العيون',ear:'الأذن',neuro:'الأعصاب',ment:'النفسية',blood:'الدم',neo:'الأورام',cong:'الخلقية',symp:'أعراض فقط',z:'فحوصات ومتابعة',other:'أخرى'};
+const AR_TXT={'Diagnosis Insights':'تحليل التشخيصات','Diagnosis Insights · charts':'تحليل التشخيصات · رسوم بيانية','Medical Record Department':'قسم السجلات الطبية','How the file was read':'كيف قُرئ الملف',
+  'Visits':'الزيارات','Patients':'المرضى','Visits with a diagnosis':'زيارات لها تشخيص','Diagnoses recorded':'التشخيصات المسجلة','Emergency (ER)':'الطوارئ','OB/GYN':'النساء والولادة','Adults (not OB/GYN)':'البالغون (عدا النساء والولادة)',
+  'Adults':'البالغون','Who came':'من راجع المستشفى','Age':'العمر','Share':'النسبة','Under 1':'أقل من سنة','Gender':'الجنس','Male':'ذكر','Female':'أنثى','Not stated':'غير محدد','Visit type':'نوع الزيارة','OPD':'العيادات الخارجية','ER':'الطوارئ',
+  'What brought them':'أسباب الزيارات','What brought them (share of visits)':'أسباب الزيارات (نسبة من الزيارات)','Accidents & injuries':'الحوادث والإصابات','Influenza, colds & chest infections':'الإنفلونزا ونزلات البرد والتهابات الصدر',
+  'Cause / group':'السبب / المجموعة','Other groups':'مجموعات أخرى','visits':'زيارة','Top diagnoses':'أكثر التشخيصات','Busiest departments':'الأقسام الأكثر زيارات','Why they came to ER (share of ER visits)':'أسباب زيارات الطوارئ (نسبة من زيارات الطوارئ)',
+  'Departments × causes':'الأقسام × الأسباب','Each cell: visits in that department with a diagnosis in that group. Darker = more.':'كل خانة: زيارات القسم التي لها تشخيص في هذه المجموعة. الأغمق = أكثر.','Busy days':'أيام الذروة',
+  'Age and gender':'العمر والجنس','Male ':'ذكور','Month by month':'شهرياً','All visits':'كل الزيارات','Children':'الأطفال','Flu, colds & chest':'الإنفلونزا والبرد والصدر','Diagnosis':'التشخيص','Group':'المجموعة','Change':'التغيّر','new':'جديد',
+  'Departments':'الأقسام','Department / clinic':'القسم / العيادة','With diagnosis':'لها تشخيص','Most common diagnoses':'أكثر التشخيصات','Emergency department':'قسم الطوارئ','Received in ER':'استقبلتها الطوارئ','Diagnosed':'شُخّصت',
+  'No diagnosis recorded':'بدون تشخيص مسجل','Symptoms only (R codes)':'أعراض فقط (رموز R)','Why they came to ER':'أسباب زيارات الطوارئ','Top ER diagnoses':'أكثر تشخيصات الطوارئ','Children and OB/GYN':'الأطفال والنساء والولادة',
+  'Comments':'ملاحظات','None found.':'لا يوجد.','Load the file again to draw this chart.':'حمّل الملف مرة أخرى لرسم هذا المخطط.','Load at least two months to draw the trend.':'حمّل شهرين على الأقل لرسم الاتجاه.',
+  'Load this month\'s file again':'حمّل ملف هذا الشهر مرة أخرى','Visits with that diagnosis':'زيارات بهذا التشخيص','Male':'ذكر','Female ':'إناث'};
+for(const k in DXCN)if(AR_CAT[k])AR_TXT[DXCN[k]]=AR_CAT[k];for(const k in DXS)if(AR_SHORT[k]&&!AR_TXT[DXS[k]])AR_TXT[DXS[k]]=AR_SHORT[k];
+const arMon=t=>t.replace(/\b(\d{1,2} )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g,(m,d,mo)=>(d||'')+AR_MON[mo]);
+const AR_RE=[[/^Audit Team: (.*)$/,'فريق التدقيق: $1'],[/^Generated (.*)$/,'تاريخ الإعداد $1'],[/^(.*) · Visit Details · ([\d,]+) visits$/,'$1 · تفاصيل الزيارات · $2 زيارة'],[/^([\d.,]+%) of visits$/,'$1 من الزيارات'],[/^([\d.,]+%) of all visits$/,'$1 من كل الزيارات'],
+  [/^([\d.]+) visits each$/,'$1 زيارة لكل مريض'],[/^(\d+) different$/,'$1 تشخيصاً مختلفاً'],[/^▲ (\d+)% vs (.*)$/,'▲ $1% مقارنة بـ$2'],[/^▼ (\d+)% vs (.*)$/,'▼ $1% مقارنة بـ$2'],[/^Children \(under (\d+)\)$/,'الأطفال (أقل من $1)'],[/^Children <(\d+)$/,'الأطفال (أقل من $1)'],
+  [/^Children \(under (\d+)\) · ([\d,]+) visits$/,'الأطفال (أقل من $1) · $2 زيارة'],[/^OB\/GYN · ([\d,]+) visits$/,'النساء والولادة · $1 زيارة'],[/^Compared with (.*)$/,'مقارنة مع $1'],
+  [/^(.*) · the 25 most frequent diagnoses \(visits with that diagnosis\)$/,'$1 · أكثر 25 تشخيصاً (عدد الزيارات التي لها التشخيص)'],[/^(.*) · visits by department or clinic, busiest first$/,'$1 · الزيارات حسب القسم أو العيادة، الأكثر أولاً'],
+  [/^(.*) · ER visits$/,'$1 · زيارات الطوارئ'],[/^(.*) · children under (\d+) and OB\/GYN patients$/,'$1 · الأطفال أقل من $2 ومرضى النساء والولادة'],[/^(.*) · ([\d,]+) visits$/,'$1 · $2 زيارة'],[/^([\d,]+) visits$/,'$1 زيارة'],
+  [/^W(\d)$/,'أ$1'],[/^Source: (.*) · ([\d,]+) rows · (.*)\. A visit can have more than one diagnosis\.$/,'المصدر: $1 · $2 صف · $3. قد يكون للزيارة أكثر من تشخيص.'],
+  [/^Average visits a day: (.*)\. Busiest:$/,(m,a)=>'متوسط الزيارات يومياً: '+a.replace(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/g,d=>AR_DAY[d])+'. الأكثر ازدحاماً:'],
+  [/^· ([\d,]+) rows in the file · ([\d,]+) empty rows skipped · ([\d,]+) rows were extra diagnoses of the same visit ·$/,'· $1 صف في الملف · $2 صف فارغ تم تجاهله · $3 صف تشخيصات إضافية لنفس الزيارة ·'],
+  [/^\(each visit number \((.*)\) counted once\)\.(.*)$/,'(كل رقم زيارة ($1) احتُسب مرة واحدة).$2'],[/^Children: age under (\d+).*$/,'الأطفال: العمر أقل من $1 (أو قسم أطفال إذا لم يُذكر العمر). النساء والولادة: قسم النساء والولادة أو رمز حمل (O00–O9A). التصنيف حسب فصول ICD-10 عند وجود الرمز، وإلا حسب كلمات نص التشخيص.']];
+function arText(t){const k=t.trim();if(!k)return t;if(AR_TXT[k])return t.replace(k,AR_TXT[k]);if(AR_DAY[k])return t.replace(k,AR_DAY[k]);for(const [re,to] of AR_RE)if(re.test(k))return t.replace(k,arMon(k.replace(re,to)));if(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}$/.test(k))return t.replace(k,arMon(k));return t}
+function toArabic(html){const d=new DOMParser().parseFromString(`<div id="x">${html}</div>`,'text/html'),root=d.getElementById('x');
+  root.querySelectorAll('article.rpPage').forEach(a=>{a.setAttribute('dir','rtl');a.setAttribute('lang','ar')});
+  const w=d.createTreeWalker(root,NodeFilter.SHOW_TEXT);const L=[];let n;while(n=w.nextNode())L.push(n);
+  for(const x of L){if(x.parentElement&&x.parentElement.closest('.mono,[data-noar]'))continue;const v=x.nodeValue.trim();if(/^[\d–+\- ]+$/.test(v)&&/[–+\-]/.test(v)){x.nodeValue='\u2066'+x.nodeValue+'\u2069';continue}x.nodeValue=arText(x.nodeValue)}
+  root.querySelectorAll('span[title]').forEach(e=>{if(/[A-Za-z]/.test(e.textContent))e.setAttribute('dir','auto')});
+  return root.innerHTML}
+const rpLang=()=>((S.settings.rp||{}).lang==='ar'?'ar':'en');
 
 /* ---------- API for the Assistant tab: reports built outside the Reports screen, each with its own edits ---------- */
 function withKeyS(key,fn){const k0=KEY,e0=ED;KEY=key;ED=(S.repEdits||{})[key]||{};try{return fn()}finally{KEY=k0;ED=e0}}
