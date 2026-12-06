@@ -563,6 +563,7 @@ input[type=range]{accent-color:var(--accent)}
     </div>
     <details id="rpKSet" class="panel" hidden><summary><b>KPI report settings</b></summary><div></div></details><details id="rpQMap" class="panel" hidden><summary class="small" style="cursor:pointer"><b>Standards used in the quarterly report</b> · each report row is worked out from these standards (change if needed)</summary><div></div></details>
     <details id="rpDxBox" class="panel" open hidden><summary><b>Visit Details file</b> <span class="small muted">· load a month, check the columns, settings</span></summary><div></div></details>
+    <div id="rpDxCh" class="row rpDxCh" hidden style="gap:6px;flex-wrap:wrap;align-items:center"></div>
     <div id="rpDoc" class="rpDoc"></div>
   </section>
 
@@ -3127,7 +3128,7 @@ setMode();
 .rpPage .rpTop{display:flex;justify-content:space-between;gap:12px;align-items:flex-end;border-bottom:3px solid var(--a);padding-bottom:7px;margin-bottom:10px}
 .rpPage .rpMeta{font-size:8.5pt;color:var(--m);text-align:right}
 .rpPage .rpSub{color:var(--m);font-size:9.5pt;margin-top:3px}
-.rpTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.rpTiles.c4{grid-template-columns:repeat(4,1fr)}.rpTiles.c2{grid-template-columns:repeat(2,1fr)}.rpTwo{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.rpTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.rpTiles.c4{grid-template-columns:repeat(4,1fr)}.rpTiles.c2{grid-template-columns:repeat(2,1fr)}.rpTwo{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.dxGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.dxCh{border:1px solid var(--l);border-radius:6px;padding:8px 10px;break-inside:avoid;min-width:0}.dxCh.wide{grid-column:1/-1}.dxCh h3{margin:0 0 6px;font:700 10pt var(--f-body)}.rpPage table.dxHeat{table-layout:fixed}.rpPage .dxHeat td,.rpPage .dxHeat th{border:1px solid #fff;text-align:center;padding:3px 2px;font-size:7.8pt;vertical-align:middle;text-transform:none;letter-spacing:0;color:inherit}.rpPage .dxHeat th{color:#5b6b72;font-weight:600;line-height:1.15}.rpPage .dxHeat td.l{text-align:left;width:22%;white-space:normal;line-height:1.15;font-size:8pt}.dxHeat.days td{height:30px}.rpPage .dxHeat.days td.l{width:9%}.rpPage .dxHeat th.v{font-size:7pt;word-break:break-word}
 .rpTile{border:1px solid var(--l);border-radius:5px;padding:6px 9px}
 .rpTile .n{font:700 16pt/1.1 var(--f-display)}
 .rpTile .t{font-size:8pt;text-transform:uppercase;letter-spacing:.05em;color:var(--m);margin-top:2px}
@@ -3203,7 +3204,7 @@ function boxes(A){let s=0,z=0;for(const a of A){if(isQuick(a)||!a.sc)continue;fo
 function depts(A){const M={};for(const a of A)(M[a.dept||'—']=M[a.dept||'—']||[]).push(a);return M}
 function fuOf(a){return fuIdx.get(a.id)||null}
 const rpFu=()=>TEAM?S.fu.filter(f=>fuMine(f)).concat(TEAM.fu.filter(f=>!isOld(f.dis))):S.fu.filter(f=>fuMine(f));
-const teamNames=()=>{if(!TEAM)return '';const n=[...new Set(dashAudits().map(audBy))];return n.join(' + ')};
+const teamNames=()=>{if(!TEAM)return '';const n=[...new Set(dashAudits().map(audBy))].filter(x=>x&&!/^colleague$/i.test(String(x).trim()));return n.join(' · ')};
 /* ---------- periods: month, week (Sun–Sat) or any dates ---------- */
 const dAdd=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const dGap=(a,b)=>Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/864e5);
@@ -3256,7 +3257,7 @@ function htmlTxt(el){const out=[];el.childNodes.forEach(n=>{if(n.nodeName==='UL'
 
 /* ---------- page parts ---------- */
 const tile=(t,fig,s,c='')=>`<div class="rpTile ${c}"><div class="n">${fig}</div><div class="t">${t}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
-function head(title,sub){const au=S.settings.auditor||'';const tm=teamNames();return `<div class="rpTop"><div><h1>${title}</h1><div class="rpSub">${sub}</div></div><div class="rpMeta">${tm?'Audit team: '+esc(tm)+'<br>':au?'Prepared by '+esc(au)+'<br>':''}Medical Records · Documentation audit<br>Generated ${fmtD(isoDay(new Date()))}</div></div>`}
+function head(title,sub){const au=S.settings.auditor||'';const tm=teamNames();return `<div class="rpTop"><div><h1>${title}</h1><div class="rpSub">${sub}</div></div><div class="rpMeta">${tm?'Audit Team: '+esc(tm)+'<br>':au?'Audit Team: '+esc(au)+'<br>':''}Medical Record Department<br>Generated ${fmtD(isoDay(new Date()))}</div></div>`}
 const foot=(t)=>`<div class="rpFoot"><span>${t} Pending audits are not included.</span><span>MR Follow-up</span></div>`;
 function scopeTxt(){const t=$r('#rpTy').value;return t==='full'?'Full audits':t==='quick'?'Quick audits':'Full + quick audits'}
 function trendSvg(rows){if(rows.length<2)return '';const W=640,H=86,pl=6,pt=16,pb=16,cw=(W-pl*2)/rows.length,bw=Math.min(54,cw*.6),fs=rows.length>14?7.5:rows.length>9?8.5:10;
@@ -3628,7 +3629,7 @@ function fillCtl(){const ms=months(),sel=$r('#rpMonth'),cur=sel.value;const st0=
   if(kt){const id=$r('#rpType').value.slice(2);['#rpPerL','#rpMonthL','#rpWeekL','#rpD1L','#rpD2L','#rpTrBox','#rpSpanL','#rpFromL','#rpDeptL','#rpTyL'].forEach(x=>$r(x).hidden=true);$r('#rpWord').hidden=false;$r('#rpSmpX').hidden=!KR[id].smp;
     const L=kMonths(),cv=$r('#rpKM').value||(S.settings.rp||{}).rpKM,now=mk(isoDay(new Date()));$r('#rpKM').innerHTML=L.map(x=>`<option value="${x}">${kLong[+x.slice(5,7)-1]} ${x.slice(0,4)}${x===now?' · in progress':''}</option>`).join('');$r('#rpKM').value=L.includes(cv)?cv:(L.find(x=>x<now)||L[0]);
     if($r('#rpKSet').dataset.id!==id){$r('#rpKSet').dataset.id=id;kSetUI(id)}}
-  const dxt=$r('#rpType').value==='dx';$r('#rpDxL').hidden=!dxt;$r('#rpDxBox').hidden=!dxt;$r('#rpDxX').hidden=!dxt;
+  const dxt=$r('#rpType').value==='dx';$r('#rpDxL').hidden=!dxt;$r('#rpDxBox').hidden=!dxt;$r('#rpDxCh').hidden=!dxt;if(dxt)dxChUI();$r('#rpDxX').hidden=!dxt;
   if(dxt){['#rpPerL','#rpMonthL','#rpWeekL','#rpD1L','#rpD2L','#rpTrBox','#rpSpanL','#rpFromL','#rpDeptL','#rpTyL','#rpQL','#rpKML','#rpSL','#rpReS','#rpWord','#rpSmpX','#rpQMap','#rpKSet'].forEach(x=>$r(x).hidden=true);
     const L=Object.keys(S.dx||{}).sort().reverse(),el=$r('#rpDxM'),want=el.dataset.want||el.value;delete el.dataset.want;el.innerHTML=L.map(x=>`<option value="${x}">${mL(x)}</option>`).join('')||'<option value="">No file loaded</option>';el.value=L.includes(want)?want:(L[0]||'');
     if(!$r('#rpDxBox div').innerHTML)dxPanel()}}
@@ -3790,17 +3791,17 @@ function dxCompute(raw,map,label){const st=dxSet(),erRe=dxRe(st.er),obRe=/obs|gy
   const M=Object.entries(months).sort((a,b)=>b[1]-a[1])[0]?.[0]||label||isoDay(new Date()).slice(0,7);
   const bands=[['Under 1',0,1],['1–4',1,5],['5–13',5,14],['14–17',14,18],['18–44',18,45],['45–64',45,65],['65+',65,999]];
   const O={m:M,name:raw.name,at:isoDay(new Date()),rows:R.length,visits:0,patients:0,dxVisits:0,dxTotal:0,map:Object.fromEntries(Object.entries(map).map(([k,i])=>[k,raw.H[i]])),
-    from:'',to:'',other:0,cat:{},dept:{},sex:{M:0,F:0,U:0},age:{},grp:{ped:0,ob:0,er:0,adult:0},gv:{},er:{v:0,dx:0,noDx:0,sym:0,cat:{},gv:{},top:[]},ped:{v:0,cat:{},gv:{},top:[]},ob:{v:0,cat:{},gv:{},top:[]},vtype:{},top:[],byDay:{}};
+    from:'',to:'',other:0,cat:{},dept:{},sex:{M:0,F:0,U:0},age:{},grp:{ped:0,ob:0,er:0,adult:0},gv:{},ageSex:{},er:{v:0,dx:0,noDx:0,sym:0,cat:{},gv:{},top:[]},ped:{v:0,cat:{},gv:{},top:[]},ob:{v:0,cat:{},gv:{},top:[]},vtype:{},top:[],byDay:{}};
   const pats=new Set(),top=new Map(),tE=new Map(),tP=new Map(),tO=new Map(),dTop={};const bump=(o,k,n=1)=>{o[k]=(o[k]||0)+n};
   const add=(mp,d,cat)=>{const k=d.code||d.name.toLowerCase();const x=mp.get(k)||{n:0,code:d.code,name:d.name,cat};x.n++;mp.set(k,x)};
   for(const v of V.values()){if(v.date&&v.date.slice(0,7)!==M)continue;O.visits++;if(v.pat)pats.add(v.pat);if(v.date){bump(O.byDay,v.date);if(!O.from||v.date<O.from)O.from=v.date;if(v.date>O.to)O.to=v.date}
     const dx=[...v.dx.values()];dx.forEach(d=>d.cat=dxCatOf(d.code,d.name));const has=dx.length>0;if(has)O.dxVisits++;O.dxTotal+=dx.length;
     const isEr=erRe.test(v.dept)||erRe.test(v.type),isOb=(st.ob!=='code'&&obRe.test(v.dept))||(st.ob!=='dept'&&dx.some(d=>/^O/.test(d.code||''))),isPed=(v.age!=null&&v.age<st.child)||(v.age==null&&pedRe.test(v.dept));
-    bump(O.sex,v.sex);if(v.age!=null){const b=bands.find(b=>v.age>=b[1]&&v.age<b[2]);if(b)bump(O.age,b[0])}else bump(O.age,'Unknown');if(v.type)bump(O.vtype,v.type);
+    bump(O.sex,v.sex);if(v.age!=null){const b=bands.find(b=>v.age>=b[1]&&v.age<b[2]);if(b){bump(O.age,b[0]);if(v.sex!=='U')bump(O.ageSex[b[0]]||(O.ageSex[b[0]]={}),v.sex)}}else bump(O.age,'Unknown');if(v.type)bump(O.vtype,v.type);
     if(isEr)O.grp.er++;if(isOb)O.grp.ob++;if(isPed)O.grp.ped++;if(!isPed&&!isOb)O.grp.adult++;
     const cats=new Set(dx.map(d=>d.cat));cats.forEach(c=>bump(O.cat,c));if(!has)O.other++;const gs=new Set([...cats].map(c=>DXGRP[c]).filter(Boolean));gs.forEach(g=>{bump(O.gv,g);if(isEr)bump(O.er.gv,g);if(isPed)bump(O.ped.gv,g);if(isOb)bump(O.ob.gv,g)});
     dx.forEach(d=>{add(top,d,d.cat);if(isEr)add(tE,d,d.cat);if(isPed)add(tP,d,d.cat);if(isOb)add(tO,d,d.cat)});
-    const D=O.dept[v.dept]||(O.dept[v.dept]={v:0,dx:0,ped:0,ob:0,er:0});D.v++;if(has)D.dx++;if(isPed)D.ped++;if(isOb)D.ob++;if(isEr)D.er++;const dm=dTop[v.dept]||(dTop[v.dept]=new Map());dx.forEach(d=>add(dm,d,d.cat));
+    const D=O.dept[v.dept]||(O.dept[v.dept]={v:0,dx:0,ped:0,ob:0,er:0,cat:{}});D.v++;cats.forEach(c=>bump(D.cat,c));if(has)D.dx++;if(isPed)D.ped++;if(isOb)D.ob++;if(isEr)D.er++;const dm=dTop[v.dept]||(dTop[v.dept]=new Map());dx.forEach(d=>add(dm,d,d.cat));
     if(isEr){O.er.v++;if(has)O.er.dx++;else O.er.noDx++;if(has&&dx.every(d=>d.cat==='symp'))O.er.sym++;cats.forEach(c=>bump(O.er.cat,c))}
     if(isPed){O.ped.v++;cats.forEach(c=>bump(O.ped.cat,c))}if(isOb){O.ob.v++;cats.forEach(c=>bump(O.ob.cat,c))}}
   const L=(mp,n)=>[...mp.values()].sort((a,b)=>b.n-a.n).slice(0,n).map(x=>[x.name,x.code,x.cat,x.n]);
@@ -3854,7 +3855,7 @@ function rDx(m){const O=(S.dx||{})[m];if(!O)return page(`<div class="rpTop"><div
     <table class="rpTbl"><tr><th>Group</th><th class="r">Visits</th><th class="r">Share</th></tr>${Object.entries(G.cat).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>`<tr><td>${esc(DXCN[k]||k)}</td><td class="r">${N(id+'c'+k,n)}</td><td class="r">${pctS(n,G.v)}</td></tr>`).join('')}</table></div>`:`<h2>${t}</h2><p class="rpNote">None found.</p>`;
   const p5=head('Children and OB/GYN',`${mL(m)} · children under ${dxSet().child} and OB/GYN patients`)+grpPage('Children (under '+dxSet().child+')',O.ped,'dxp_')+grpPage('OB/GYN',O.ob,'dxo_')+
    `<p class="rpNote">Children: age under ${dxSet().child} (or a paediatric department when age is missing). OB/GYN: ${dxSet().ob==='both'?'OB/GYN department or a pregnancy code (O00–O9A)':dxSet().ob==='dept'?'OB/GYN department':'a pregnancy code (O00–O9A)'}. Groups follow ICD-10 chapters when a code is present, otherwise key words in the diagnosis text.</p>`+foot2;
-  return [p1,p2,p3,p4,p5].map(page).join('')}
+  return page(p1)+dxCharts(m)+[p2,p3,p4,p5].map(page).join('')}
 function dxXlsx(m){const O=(S.dx||{})[m];if(!O)return null;const V=O.visits,h=a=>a.map(x=>[x,1]),c=v=>[v,3],t=v=>[v,8];
   const top=[[[`Diagnosis insights · ${mL(m)} · top diagnoses`,2],...Array(5).fill(['',2])],h(['#','Diagnosis','ICD-10','Group','Visits','Share'])].concat(O.top.map((r,i)=>[c(i+1),t(r[0]),c(r[1]||''),t(DXCN[r[2]]||''),c(r[3]),c(pctS(r[3],V))]));
   const dep=[[[`Departments · ${mL(m)}`,2],...Array(5).fill(['',2])],h(['Department / clinic','Visits','Share','With diagnosis','Children','OB/GYN'])].concat(Object.entries(O.dept).sort((a,b)=>b[1].v-a[1].v).map(([d,x])=>[t(d),c(x.v),c(pctS(x.v,V)),c(x.dx),c(x.ped),c(x.ob)]));
@@ -3874,6 +3875,53 @@ $r('#rpDxBox').addEventListener('click',e=>{const b=e.target.closest('button');i
   if(b.dataset.dxdel){const m=b.dataset.dxdel,old=S.dx[m];delete S.dx[m];save();renderReports();dxPanel();toast(`${mL(m)} removed`,()=>{S.dx[m]=old;save();renderReports();dxPanel()})}});
 $r('#rpDxM').addEventListener('change',()=>{closePop();renderReports()});
 $r('#rpDxX').addEventListener('click',()=>{const m=$r('#rpDxM').value,b=m&&dxXlsx(m);if(!b){toast('Load a Visit Details file first');return}saveFile(`Diagnosis_Insights_${m}.xlsx`,new Blob([b],{type:XLSXM}),XLSXM)});
+
+/* ---------- Diagnosis insights: charts you switch on (drawn as SVG, so they print and work offline) ---------- */
+const DXPAL=['#0f5f6a','#2f6db5','#b4472c','#d39b2a','#6b8e23','#8e5ea2','#4fa3a5','#c2648f','#7a6a53','#9aa5ab'];
+const DXCH=[['grp','Visit groups (pie)'],['cause','Causes of visits (donut)'],['top','Top diagnoses (bars)'],['dept','Departments (bars)'],['er','ER causes (donut)'],['heat','Departments × causes (heat map)'],['days','Busy days (heat map)'],['age','Age and gender (pyramid)'],['trend','Month by month (line)']];
+const dxCh=()=>{const s=dxSet();if(!s.ch)s.ch={};return s.ch};
+const svgEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const DXS={inj:'Injuries',ext:'Accidents & falls',covid:'COVID-19',flu:'Flu & pneumonia',uri:'Resp. infections',resp:'Asthma / COPD',gi:'Gastro',inf:'Infections',preg:'Pregnancy',peri:'Newborn',gyn:'Gynae',uro:'Urinary',diab:'Diabetes',endo:'Endocrine',htn:'Hypertension',card:'Heart',dig:'Digestive',msk:'Bones & joints',skin:'Skin',eye:'Eye',ear:'Ear',neuro:'Neuro',ment:'Mental health',blood:'Blood',neo:'Tumours',cong:'Congenital',symp:'Symptoms only',z:'Check-ups',other:'Other'};
+function chDonut(items,title,hole=0.58,base){const sum=items.reduce((s,x)=>s+x[1],0),tot=base||sum;if(!sum)return '';const R=70,C=80;let a=-Math.PI/2,paths='';
+  items.forEach(([l,v],i)=>{if(!v)return;const f=v/sum,b=a+f*Math.PI*2,lg=f>.5?1:0,col=items[i][2]||DXPAL[i%DXPAL.length];
+    if(f>=.9999){paths+=`<circle cx="${C}" cy="${C}" r="${R}" fill="${col}"/>`}else{const x1=C+R*Math.cos(a),y1=C+R*Math.sin(a),x2=C+R*Math.cos(b),y2=C+R*Math.sin(b);paths+=`<path d="M${C},${C} L${x1.toFixed(1)},${y1.toFixed(1)} A${R},${R} 0 ${lg} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${col}" stroke="#fff" stroke-width="1"/>`}a=b});
+  const hole_=hole?`<circle cx="${C}" cy="${C}" r="${R*hole}" fill="#fff"/><text x="${C}" y="${C-2}" text-anchor="middle" font-size="17" font-weight="700" fill="#13232a">${tot.toLocaleString()}</text><text x="${C}" y="${C+13}" text-anchor="middle" font-size="8" fill="#5b6b72">visits</text>`:'';
+  const leg=items.filter(x=>x[1]).map(([l,v],i)=>`<div style="display:flex;gap:6px;align-items:center;font-size:8.6pt;margin:2px 0"><span style="width:10px;height:10px;border-radius:2px;background:${items[items.indexOf(items.find(z=>z[0]===l))][2]||DXPAL[items.findIndex(z=>z[0]===l)%DXPAL.length]};flex:none"></span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(l)}">${esc(l)}</span><b>${v.toLocaleString()}</b><span style="color:#5b6b72;width:40px;text-align:right">${Math.round(v/tot*1000)/10}%</span></div>`).join('');
+  return `<div class="dxCh"><h3>${title}</h3><div style="display:flex;gap:14px;align-items:center"><svg viewBox="0 0 160 160" width="118" height="118" style="flex:none" role="img" aria-label="${esc(title)}">${paths}${hole_}</svg><div style="flex:1;min-width:0">${leg}</div></div></div>`}
+function chBars(items,title,col='#0f5f6a',n=12){items=items.slice(0,n);const mx=Math.max(1,...items.map(x=>x[1]));
+  return `<div class="dxCh"><h3>${title}</h3>${items.map(([l,v,sub])=>`<div style="display:grid;grid-template-columns:minmax(0,42%) 1fr 44px;gap:8px;align-items:center;font-size:8.4pt;margin:3px 0"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(l)}">${esc(l)}${sub?` <span style="color:#5b6b72">${esc(sub)}</span>`:''}</span><span style="height:11px;border-radius:3px;background:${col};width:${Math.max(1.5,v/mx*100)}%"></span><b style="text-align:right">${v.toLocaleString()}</b></div>`).join('')}</div>`}
+function chHeat(rows,cols,val,title,note){let mx=0;rows.forEach(r=>cols.forEach(c=>{mx=Math.max(mx,val(r,c)||0)}));const shade=v=>{if(!v)return '#fff';const t=v/mx;return t>=.66?'#0f5f6a':t>=.4?'#3f8f97':t>=.2?'#8cc3c7':t>=.08?'#c6e2e3':'#e8f3f3'};const fc=v=>v&&v/mx>=.4?'#fff':'#13232a';
+  return `<div class="dxCh wide"><h3>${title}</h3><table class="dxHeat"><tr><th></th>${cols.map(c=>`<th class="v" title="${esc(c[1])}">${esc(c[1])}</th>`).join('')}</tr>${rows.map(r=>`<tr><td class="l">${esc(r[1])}</td>${cols.map(c=>{const v=val(r,c)||0;return `<td style="background:${shade(v)};color:${fc(v)}">${v||''}</td>`}).join('')}</tr>`).join('')}</table>${note?`<p class="rpNote">${note}</p>`:''}</div>`}
+function chPyr(AS,title){const B=['Under 1','1–4','5–13','14–17','18–44','45–64','65+'];if(!AS)return `<div class="dxCh"><h3>${title}</h3><p class="rpNote">Load the file again to draw this chart.</p></div>`;const mx=Math.max(1,...B.map(b=>Math.max((AS[b]||{}).M||0,(AS[b]||{}).F||0)));
+  return `<div class="dxCh"><h3>${title}</h3><div style="display:grid;grid-template-columns:1fr 52px 1fr;gap:3px 6px;font-size:8.4pt;align-items:center"><b style="text-align:right;color:#2f6db5">Male</b><span></span><b style="color:#c2648f">Female</b>
+   ${B.slice().reverse().map(b=>{const x=AS[b]||{};return `<div style="display:flex;justify-content:flex-end;align-items:center;gap:4px"><span>${x.M||''}</span><span style="height:12px;border-radius:3px 0 0 3px;background:#2f6db5;width:${(x.M||0)/mx*85}%"></span></div><span style="text-align:center;color:#5b6b72">${b}</span><div style="display:flex;align-items:center;gap:4px"><span style="height:12px;border-radius:0 3px 3px 0;background:#c2648f;width:${(x.F||0)/mx*85}%"></span><span>${x.F||''}</span></div>`}).join('')}</div></div>`}
+function chDays(byDay,m,title){const W=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],first=dt(m+'-01'),days=+mEnd(m).slice(8,10);const cells=[];let mx=0;for(let d=1;d<=days;d++){const iso=`${m}-${String(d).padStart(2,'0')}`,v=byDay[iso]||0;mx=Math.max(mx,v);cells.push([iso,v])}
+  const off=first.getDay(),weeks=Math.ceil((off+days)/7),shade=v=>{if(!v)return '#f3f5f6';const t=v/mx;return t>=.85?'#b4472c':t>=.65?'#d97a5a':t>=.45?'#eeb08f':t>=.25?'#f7d7c4':'#fbece3'};
+  let g='';for(let w=0;w<weeks;w++){g+=`<tr><td class="l">W${w+1}</td>`;for(let i=0;i<7;i++){const k=w*7+i-off;const c=cells[k];g+=c?`<td style="background:${shade(c[1])};color:${c[1]/mx>=.65?'#fff':'#13232a'}" title="${c[0]}"><div style="font-size:7pt;opacity:.75">${+c[0].slice(8)}</div><b>${c[1]||''}</b></td>`:'<td></td>'}g+='</tr>'}
+  const wd=W.map((n,i)=>[n,cells.filter(c=>dt(c[0]).getDay()===i)]).map(([n,L])=>[n,L.length?Math.round(L.reduce((s,c)=>s+c[1],0)/L.length):0]);const best=wd.slice().sort((a,b)=>b[1]-a[1])[0];
+  return `<div class="dxCh"><h3>${title}</h3><table class="dxHeat days"><tr><th></th>${W.map(n=>`<th>${n}</th>`).join('')}</tr>${g}</table><p class="rpNote">Average visits a day: ${wd.map(([n,v])=>`${n} ${v}`).join(' · ')}. Busiest: <b>${best[0]}</b>.</p></div>`}
+function chTrend(m,title){const ms=Object.keys(S.dx||{}).filter(x=>x<=m).sort().slice(-12);if(ms.length<2)return `<div class="dxCh wide"><h3>${title}</h3><p class="rpNote">Load at least two months to draw the trend.</p></div>`;
+  const ser=[['All visits',x=>x.visits,'#0f5f6a'],['ER',x=>x.grp.er,'#b4472c'],['Children',x=>x.grp.ped,'#2f6db5'],['OB/GYN',x=>x.grp.ob,'#c2648f'],['Accidents & injuries',x=>(x.gv||{}).acc||0,'#d39b2a'],['Flu, colds & chest',x=>(x.gv||{}).resp||0,'#6b8e23']];
+  const Wd=620,H=190,pl=40,pr=34,pt=12,pb=26,mx=Math.max(1,...ms.flatMap(k=>ser.map(s=>s[1](S.dx[k])))),X=i=>pl+(ms.length===1?0:i*(Wd-pl-pr)/(ms.length-1)),Y=v=>pt+(H-pt-pb)*(1-v/mx);
+  const grid=[0,.25,.5,.75,1].map(f=>`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(mx*f)}" y2="${Y(mx*f)}" stroke="#e3e9ec"/><text x="${pl-6}" y="${Y(mx*f)+3}" font-size="8" text-anchor="end" fill="#5b6b72">${Math.round(mx*f)}</text>`).join('');
+  const lines=ser.map(([n,f,c])=>`<polyline fill="none" stroke="${c}" stroke-width="2" points="${ms.map((k,i)=>`${X(i)},${Y(f(S.dx[k]))}`).join(' ')}"/>${ms.map((k,i)=>`<circle cx="${X(i)}" cy="${Y(f(S.dx[k]))}" r="2.6" fill="${c}"/>`).join('')}`).join('');
+  return `<div class="dxCh wide"><h3>${title}</h3><svg viewBox="0 0 ${Wd} ${H}" style="width:100%;height:auto">${grid}${lines}${ms.map((k,i)=>`<text x="${X(i)}" y="${H-8}" font-size="8.5" text-anchor="middle" fill="#5b6b72">${mL(k)}</text>`).join('')}</svg><div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:8.4pt">${ser.map(([n,,c])=>`<span><span style="display:inline-block;width:14px;height:3px;background:${c};vertical-align:middle"></span> ${n}</span>`).join('')}</div></div>`}
+function dxCharts(m){const O=(S.dx||{})[m],on=dxCh();if(!O)return '';const sel=DXCH.filter(c=>on[c[0]]);if(!sel.length)return '';const V=O.visits,out=[];
+  const causes=()=>{const L=Object.entries(O.cat).sort((a,b)=>b[1]-a[1]);const top=L.slice(0,7).map(([k,n])=>[DXS[k]||k,n]);const rest=L.slice(7).reduce((s,x)=>s+x[1],0);if(rest)top.push(['Other groups',rest,'#c9d1d5']);return top};
+  for(const [k] of sel){
+    if(k==='grp')out.push(chDonut([['Adults',O.grp.adult],['Children <'+dxSet().child,O.grp.ped],['OB/GYN',O.grp.ob]],'Who came',0));
+    if(k==='cause')out.push(chDonut(causes(),'What brought them (share of visits)',0.58,V));
+    if(k==='top')out.push(chBars(O.top.map(r=>[r[0],r[3],r[1]]),'Top diagnoses','#0f5f6a',12));
+    if(k==='dept')out.push(chBars(Object.entries(O.dept).sort((a,b)=>b[1].v-a[1].v).map(([d,x])=>[d,x.v]),'Busiest departments','#2f6db5',12));
+    if(k==='er'){const L=Object.entries(O.er.cat).sort((a,b)=>b[1]-a[1]);out.push(O.er.v?chDonut(L.slice(0,7).map(([c,n])=>[DXS[c]||c,n,DXGRP[c]==='acc'?'#b4472c':DXGRP[c]==='resp'?'#2f6db5':undefined]),'Why they came to ER (share of ER visits)',0.58,O.er.v):'')}
+    if(k==='heat'){const D=Object.entries(O.dept).sort((a,b)=>b[1].v-a[1].v).slice(0,12),C=Object.entries(O.cat).sort((a,b)=>b[1]-a[1]).slice(0,9).map(([c])=>[c,DXS[c]||c]);
+      out.push(D.some(([,x])=>x.cat)?chHeat(D.map(([d])=>[d,d]),C,(r,c)=>((O.dept[r[0]].cat||{})[c[0]]||0),'Departments × causes','Each cell: visits in that department with a diagnosis in that group. Darker = more.'):`<div class="dxCh wide"><h3>Departments × causes</h3><p class="rpNote">Load the file again to draw this chart.</p></div>`)}
+    if(k==='days')out.push(chDays(O.byDay||{},m,'Busy days'));
+    if(k==='age')out.push(chPyr(O.ageSex,'Age and gender'));
+    if(k==='trend')out.push(chTrend(m,'Month by month'))}
+  return page(head('Diagnosis Insights · charts',`${mL(m)} · ${V.toLocaleString()} visits`)+`<div class="dxGrid">${out.filter(Boolean).join('')}</div>`)}
+function dxChUI(){const el=$r('#rpDxCh');if(!el)return;const on=dxCh();el.innerHTML=`<span class="small"><b>Charts</b> <span class="muted">click to add or remove</span></span>${DXCH.map(([k,l])=>`<button type="button" class="btn sm${on[k]?' primary':''}" data-dxch="${k}" aria-pressed="${!!on[k]}">${l}</button>`).join('')}<button type="button" class="btn sm" data-dxch="*all">All</button><button type="button" class="btn sm" data-dxch="*none">None</button>`}
+$r('#rpDxCh').addEventListener('click',e=>{const b=e.target.closest('[data-dxch]');if(!b)return;const k=b.dataset.dxch,on=dxCh();if(k==='*all')DXCH.forEach(c=>on[c[0]]=true);else if(k==='*none')DXCH.forEach(c=>on[c[0]]=false);else on[k]=!on[k];save();dxChUI();renderReports()});
 
 /* ---------- API for the Assistant tab: reports built outside the Reports screen, each with its own edits ---------- */
 function withKeyS(key,fn){const k0=KEY,e0=ED;KEY=key;ED=(S.repEdits||{})[key]||{};try{return fn()}finally{KEY=k0;ED=e0}}
