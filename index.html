@@ -688,6 +688,12 @@ input[type=range]{accent-color:var(--accent)}
       <div class="row"><span class="small muted" id="syncManualLbl">Without folder access (phone, Safari):</span><button class="btn sm" id="syncDl" type="button">Save my sync file</button><label class="btn sm" for="syncIn">Merge colleagues' sync files</label><input type="file" id="syncIn" accept=".json,application/json" multiple hidden></div>
       <div class="tablewrap" id="syncWho" hidden></div>
     </div>
+    <div class="panel" id="myPanel">
+      <div><h3>My devices (personal sync)</h3><p class="lede small" style="margin:0">Keep your own work in step between your work PC, laptop and iPad. Only you use this; it is separate from team sync. One file, <span class="mono">MR-followup-mine.json</span>, holds all your work: audits and stalled files are merged one by one, and worklists, settings and reports follow the device you changed last.</p></div>
+      <dl class="kv" id="myInfo"></dl>
+      <div class="row" id="myFs"><button class="btn" id="myPick" type="button">Choose my sync folder</button><button class="btn primary" id="myNow" type="button">Sync my devices</button><span class="small muted">Pick a folder you can open on every device, such as your OneDrive. It then syncs by itself when the app opens, every few minutes, and when you leave it.</span></div>
+      <div class="row"><span class="small muted">By hand (Claude, iPad, Safari):</span><button class="btn sm" id="myDl" type="button">Save my sync file</button><label class="btn sm" for="myIn">Open my sync file</label><input type="file" id="myIn" accept=".json,application/json" hidden><span class="small" id="myMsg"></span></div>
+    </div>
     <div class="cols2">
       <div class="panel">
         <h3>Import Excel audit (MR.xlsx)</h3>
@@ -949,7 +955,9 @@ function stampChanges(){if(S.sample)return;if(!stampCache){primeCache();return}c
     if(S.tomb[r.id])delete S.tomb[r.id];if(p==='a:'&&S.tombN&&S.tombN[natKey(r)])delete S.tombN[natKey(r)]}
   for(const k of [...stampCache.keys()])if(!seen.has(k)){S.tomb[k.slice(2)]=now;if(k.startsWith('a:')){try{S.tombN=S.tombN||{};S.tombN[natKey(JSON.parse(stampCache.get(k)))]=now}catch(e){}}stampCache.delete(k)}}
 function load(){try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.v===2)return o}}catch(e){}return null}
-function save(){try{stampChanges()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save in this browser. Download a backup now to keep your work.')}}
+let lastNR=null;const NRX=['audits','fu','tomb','tombN','chgAt','myDevs','lastSync','syncSeen'];function nrSig(){const o={};for(const k in S)if(!NRX.includes(k))o[k]=S[k];return JSON.stringify(o)}
+window.resetNR=()=>{lastNR=nrSig()};
+function save(){try{stampChanges()}catch(e){}try{const sg=nrSig();if(lastNR!==null&&sg!==lastNR)S.chgAt=Date.now();lastNR=sg}catch(e){}try{if(typeof myPush==='function')myPush()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save in this browser. Download a backup now to keep your work.')}}
 S=load()||seed();
 if(!Array.isArray(S.queue))S.queue=[];
 S.tomb=S.tomb||{};primeCache();
@@ -978,7 +986,7 @@ function fuStage(f){if(f.status==='done')return 'done';if(fuLate(f))return 'late
   if(f.status==='e1'&&(!known(f.e1)||daysSince(f.e1)>=R()))return 'need2';return 'waiting'}
 function auditStatus(a){if(a.ov&&OVST[a.ov])return OVST[a.ov];if(a.pending)return 'Pending';const f=fuIdx.get(a.id);if(f&&f.status!=='done')return fuLate(f)?'Delinquent':'Incomplete';if(isQuick(a)&&a.result==='incomplete'&&!f)return 'Incomplete';return 'Complete'}
 const firstPassOk=a=>a.ov&&OVST[a.ov]?a.ov==='complete':isQuick(a)?(a.result==='complete'&&!a.pending&&!fuIdx.get(a.id)):!hasZero(a);
-const fuMine=f=>!f.by||f.by===DEV;
+const isMe=d=>!d||d===DEV||((typeof S!=='undefined'&&S&&S.myDevs)||[]).includes(d);const fuMine=f=>isMe(f.by);
 const fuCut=()=>{const w=(S.settings&&S.settings.fuWin)||'30';if(w==='all')return '';if(w==='from')return (S.settings.fuFrom)||'';return addDays(isoDay(today()),-(+w||30))};
 const fuInWin=f=>{const c=fuCut();if(!c)return true;const d=known(f.dis)?f.dis:known(f.e1)?f.e1:'';return !d||d>=c};
 const fuVisible=f=>(($('#fScope')?.value==='all')||fuMine(f))&&($('#fStatus')?.value==='hidden'?!!f.hid:(!f.hid&&fuInWin(f)));
@@ -1960,7 +1968,7 @@ $('#docRows').addEventListener('click',e=>{const b=e.target.closest('button[data
 $('#confirmStrong').onclick=()=>{let n=0;for(const o of Object.values(S.doctors))if(!o.verified&&o.sugg&&o.sugg.score>=0.9){o.verified={name:o.sugg.name,email:o.sugg.email};applyEmailToFu(o.key);n++}save();renderAll();toast(`${n} doctors confirmed`)};
 
 /* ---------- DATA ---------- */
-function renderData(){try{initArch();renderArch()}catch(e){console.error(e)}try{renderGap()}catch(e){}try{renderExcl()}catch(e){}
+function renderData(){try{if(typeof renderMine==='function')renderMine()}catch(e){}try{initArch();renderArch()}catch(e){console.error(e)}try{renderGap()}catch(e){}try{renderExcl()}catch(e){}
   const ex=S.audits.filter(a=>a.src==='excel').length,si=S.audits.filter(a=>a.src==='site').length;const ds=S.audits.map(a=>a.dis).filter(Boolean).sort();
   $('#auditInfo').innerHTML=S.audits.length&&!S.sample?`<dt>Audits stored</dt><dd class="mono">${S.audits.length} (${S.audits.filter(a=>!isQuick(a)).length} full, ${S.audits.filter(isQuick).length} quick; ${ex} from Excel, ${si} entered here)</dd><dt>Discharges</dt><dd class="mono">${fmtD(ds[0])} – ${fmtD(ds[ds.length-1])}</dd><dt>Stalled files</dt><dd class="mono">${S.fu.length}</dd>${S.imports.length?`<dt>Last import</dt><dd>${esc(S.imports[S.imports.length-1].file)}, ${fmtD(S.imports[S.imports.length-1].date)}</dd>`:''}`:'<dt>Status</dt><dd>No real data yet</dd>';
   $('#contactInfo').innerHTML=S.contactsReal?`<dt>Emails</dt><dd class="mono">${new Set(S.contacts.map(c=>c.email)).size}</dd><dt>Last added</dt><dd>${esc((S.contactsLog&&S.contactsLog[0]?.src)||S.contactsFile||'')}</dd>`:'<dt>Status</dt><dd>Not imported yet</dd>';
@@ -3988,6 +3996,54 @@ async function qBytes(qs){return withKey(qKey(qs),()=>qDocx(qs))}
 window.MRA={KR,KORD,kVals,kRaw,qVals,qRaw,editsOf,kKey,qKey,qOf,snap,kBytes,qBytes,sampleBuild,kSmpM,qPool,qList,kLong,QMON,kHandCrit,kUseHist,KHIST,DOCXM,
   openReport:(t,v)=>{go('reports');const el=$r('#rpType');el.value=t;persist();renderReports();if(t.startsWith('k_')&&v){$r('#rpKM').value=v;renderReports()}if(t==='quarter'&&v){$r('#rpQ').value=v;renderReports()}}};
 })();
+/* ---------- MY DEVICES: personal sync between your own computers (work PC, laptop, iPad). Separate from team sync.
+   One file (MR-followup-mine.json) in a folder you choose, or saved/opened by hand. Audits and stalled files merge record by record;
+   everything else (worklists, settings, reports, logs) follows the device that changed it last. ---------- */
+(()=>{
+const MY_V='mrfu-mine-1',MY_FILE='MR-followup-mine.json';let myDir=null,myBusy=false,myMsg='',pushT=null;
+const RECORD_KEYS=['audits','fu','tomb','tombN'],LOCAL_KEYS=['v','sample'];
+const myInfo=()=>{try{return JSON.parse(localStorage.getItem('mr-followup.mine')||'{}')}catch(e){return {}}};
+const setInfo=o=>{try{localStorage.setItem('mr-followup.mine',JSON.stringify({...myInfo(),...o}))}catch(e){}};
+function payload(){claimMine();return {v:MY_V,device:DEV,devName:myInfo().name||'',savedAt:Date.now(),changedAt:S.chgAt||Date.now(),state:S}}
+/* bring the other device's work in */
+function mergeMine(d){if(!d||d.v!==MY_V||!d.state)throw new Error('Not a “My devices” sync file');if(d.device===DEV)return {self:true};
+  const R=d.state;leaveSample();S.myDevs=[...new Set([...(S.myDevs||[]),...(R.myDevs||[]),d.device].filter(x=>x&&x!==DEV))];
+  const r=mergeSync({v:SYNC_V,device:d.device,auditor:S.settings.auditor||'',savedAt:d.savedAt,criteria:R.criteria||S.criteria,audits:R.audits||[],fu:R.fu||[],tomb:R.tomb||{},tombN:R.tombN||{},doctors:{}});
+  let took=false;if((d.changedAt||0)>(S.chgAt||0)){took=true;const keep={};for(const k of LOCAL_KEYS)keep[k]=S[k];
+    for(const k of Object.keys(R))if(!RECORD_KEYS.includes(k)&&k!=='myDevs'&&k!=='criteria'&&k!=='chgAt')S[k]=R[k];Object.assign(S,keep);S.chgAt=d.changedAt||0}
+  primeCache();rebuildDoctors();indexFu();S.myDevs=[...new Set([...(S.myDevs||[]),d.device])];if(took)resetNR();return {...r,took,from:d.devName||'other device',at:d.savedAt}}
+function report(r){const parts=[];if(r.add)parts.push(`${r.add} new`);if(r.upd)parts.push(`${r.upd} updated`);if(r.del)parts.push(`${r.del} removed`);
+  return `From ${r.from} (${fmtDT(r.at)}): ${parts.join(', ')||'no file changes'}${r.took?'; worklists, settings and reports taken from it (it was newer)':''}.`}
+const fmtDT=t=>t?new Date(t).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+async function perm(ask){if(!myDir)return false;const o={mode:'readwrite'};try{if(await myDir.queryPermission(o)==='granted')return true;return ask?(await myDir.requestPermission(o))==='granted':false}catch(e){return false}}
+async function readFile(){try{const fh=await myDir.getFileHandle(MY_FILE);return JSON.parse(await (await fh.getFile()).text())}catch(e){return null}}
+async function syncMine(ask,why){if(!myDir||myBusy)return;if(!(await perm(ask))){myMsg='Press “Sync my devices” to let the browser use the folder again.';draw();return}
+  myBusy=true;try{const d=await readFile(),inf=myInfo();let r=null;
+    if(d&&d.device!==DEV&&(d.savedAt||0)>(inf.seen||0)){r=mergeMine(d);setInfo({seen:d.savedAt});save();renderAll()}
+    const p=payload(),fh=await myDir.getFileHandle(MY_FILE,{create:true}),w=await fh.createWritable();await w.write(JSON.stringify(p));await w.close();setInfo({seen:p.savedAt,pushed:p.savedAt});
+    myMsg=r&&!r.self?report(r):`Saved ${fmtDT(p.savedAt)}.`;if(r&&!r.self&&(r.add||r.upd||r.del||r.took))toast('My devices: '+myMsg)}
+  catch(e){myMsg='Sync failed: '+(e.message||e)}finally{myBusy=false;draw()}}
+window.myPush=()=>{if(!myDir)return;clearTimeout(pushT);pushT=setTimeout(()=>syncMine(false,'change'),15000)};
+function draw(){const el=$('#myInfo');if(!el)return;const inf=myInfo(),n=(S.myDevs||[]).length;
+  el.innerHTML=`<dt>This device</dt><dd><input id="myName" value="${esc(inf.name||'')}" placeholder="e.g. Work PC, Laptop, iPad" style="max-width:220px"></dd>
+   <dt>Folder</dt><dd>${myDir?esc(myDir.name):canFolder?'not chosen':'not available here (use the buttons below)'}</dd>
+   <dt>Last synced</dt><dd>${inf.pushed||inf.seen?fmtDT(Math.max(inf.pushed||0,inf.seen||0)):'never'}${n?` · linked with ${n} other device${n>1?'s':''}`:''}</dd>`;
+  $('#myMsg').textContent=myMsg;$('#myFs').hidden=!canFolder}
+window.renderMine=draw;
+if(canFolder)idb.get('mydir').then(h=>{if(h){myDir=h;perm(false).then(ok=>{if(ok)syncMine(false,'open')})}}).catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!myDir)return;if(document.visibilityState==='visible')syncMine(false,'focus');else if(pushT){clearTimeout(pushT);syncMine(false,'hide')}});
+setInterval(()=>{if(myDir&&document.visibilityState==='visible')syncMine(false,'timer')},3*60*1000);
+$('#myPick').addEventListener('click',async()=>{try{myDir=await window.showDirectoryPicker({id:'mrfu-mine',mode:'readwrite'});await idb.set('mydir',myDir);myMsg='';await syncMine(true,'pick')}catch(e){if(e&&e.name!=='AbortError')toast('Could not open that folder')}draw()});
+$('#myNow').addEventListener('click',()=>{if(!myDir){toast('Choose your sync folder first');return}syncMine(true,'button')});
+$('#myDl').addEventListener('click',()=>{const p=payload();setInfo({pushed:p.savedAt});saveFile(MY_FILE,new Blob([JSON.stringify(p)],{type:'application/json'}),'application/json');myMsg=`Saved ${fmtDT(p.savedAt)}. Open this file on your other device.`;draw()});
+$('#myIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());const backup=JSON.stringify(S);const r=mergeMine(d);if(r.self){toast('That file was saved on this device');return}
+    setInfo({seen:d.savedAt});save();renderAll();myMsg=report(r);draw();toast('My devices: '+myMsg,()=>{S=JSON.parse(backup);primeCache();save();renderAll()})}
+  catch(err){toast(err.message||'Could not read that file')}});
+$('#myInfo').addEventListener('change',e=>{if(e.target.id==='myName'){setInfo({name:e.target.value.trim()});draw()}});
+draw();
+})();
+
 /* ---------- ASSISTANT: seven helpers that do the routine work (plan, emails, data watch, report checks, month close, changes after sending, backups).
    They only prepare and point things out; nothing is sent or changed without a click. Settings in S.settings.ag, dismissed items in S.agIgn. ---------- */
 (()=>{
@@ -4111,7 +4167,7 @@ function render(){const g=ag(),el=$('#view-assistant');if(!el)return;
   const pm=prevM(td().slice(0,7));const showClose=g.on.close&&dt(td()).getDate()<=g.closeDay&&!(S.agPacked||{})[pm];
   $('#agBanner').innerHTML=showClose?`<div class="panel" style="border-color:var(--accent);background:var(--accent-soft)"><div class="row"><b>${monL(pm)} has ended.</b><span class="small">Close it and prepare the month's reports in one step.</span><span class="spacer"></span><button class="btn primary sm" type="button" data-agjump="agClose">Close ${monL(pm)}</button></div></div>`:'';
   /* 1 today */
-  {const q=S.queue,nf=q.filter(x=>(x.type||'full')==='full').length,nq=q.length-nf,wd=workLeft(),t=td(),dn=S.audits.filter(a=>a.auditDate===t&&(!a.by||a.by===DEV)).length;
+  {const q=S.queue,nf=q.filter(x=>(x.type||'full')==='full').length,nq=q.length-nf,wd=workLeft(),t=td(),dn=S.audits.filter(a=>a.auditDate===t&&isMe(a.by)).length;
     const per=wd?Math.ceil(q.length/wd):q.length,tg=+g.target||0;
     $('#agToday').innerHTML=head('Today',`${dt(t).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}`,'today')+(!g.on.today?off('today','Today’s plan'):
     `<div class="stats"><div class="stat"><div class="l">Left to audit</div><div class="n">${q.length}</div><div class="s">${nf} full · ${nq} quick</div></div>
