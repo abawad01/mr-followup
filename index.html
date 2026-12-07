@@ -2135,10 +2135,14 @@ function saveBatch(){pullHdr();const B=form.batch,pend=$('#aPending').checked;co
     if(B.some((x,j)=>j!==i&&x.hdr.fileNo===h.fileNo&&x.hdr.dis===h.dis))return fail(i,`File ${h.fileNo} is in the batch twice.`);
     if(S.audits.some(a=>a.fileNo===h.fileNo&&a.dis===h.dis&&typeOf(a)==='full'))return fail(i,`File ${h.fileNo} with this discharge date already has a full audit.`)}
   const date=$('#aDate').value,aud=$('#aAuditor').value,fu0=S.fu.length;let n=0;
-  for(const b of B){form={id:null,sc:b.sc.slice(),result:null,queueId:b.qid};pushHdr(b.hdr);$('#aDate').value=date;$('#aAuditor').value=aud;$('#aPending').checked=pend;
-    $('#auForm').dispatchEvent(new Event('submit',{cancelable:true}));n++}
+  const missed=[];CKS.batch=true;CKS.batchWarn=0;
+  try{for(const b of B){form={id:null,sc:b.sc.slice(),result:null,queueId:b.qid};pushHdr(b.hdr);$('#aDate').value=date;$('#aAuditor').value=aud;$('#aPending').checked=pend;
+    $('#auForm').dispatchEvent(new Event('submit',{cancelable:true}));
+    if(S.audits.some(a=>a.fileNo===b.hdr.fileNo&&a.dis===b.hdr.dis&&typeOf(a)==='full'))n++;else missed.push(b.hdr.fileNo)}}finally{CKS.batch=false}
   const nf=S.fu.length-fu0;$('#aDate').value=date;$('#aAuditor').value=aud;
-  $('#auMsg').innerHTML=`<span style="color:var(--ok)"><b>Saved ${n} files.</b></span> ${nf?`<span>${nf} with a 0 went to Stalled files.</span> <button class="btn sm" type="button" data-go="files">Open Stalled files</button>`:'<span class="muted">All complete.</span>'}`;renderBatch()}
+  if(missed.length){form.batch=B.filter(b=>missed.includes(b.hdr.fileNo));form.cur='all';form.sc=merged();renderCrits();renderBatch();
+    $('#auMsg').innerHTML=`<span style="color:var(--late)"><b>${n?`Saved ${n}, but ${missed.length}`:missed.length} file${missed.length>1?'s were':' was'} not saved: ${missed.map(esc).join(', ')}.</b></span> <span class="muted">They are still here. Open each tab and press Save again.</span>`;return}
+  $('#auMsg').innerHTML=`<span style="color:var(--ok)"><b>Saved ${n} files.</b></span> ${CKS.batchWarn?`<span style="color:var(--warn)">${CKS.batchWarn} entr${CKS.batchWarn>1?'ies look':'y looks'} inconsistent; see Checks.</span> `:''}${nf?`<span>${nf} with a 0 went to Stalled files.</span> <button class="btn sm" type="button" data-go="files">Open Stalled files</button>`:'<span class="muted">All complete.</span>'}`;renderBatch()}
 
 /* ---------- SEND FILES BY EMAIL LINK ---------- */
 const b64u={enc:u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
@@ -4453,7 +4457,8 @@ function ckBulkUndo(undo,bid){const keepMode=auMode;try{for(const u of undo){con
 function ckWarnList(fs){return fs.slice(0,6).map((x,k)=>{const m=x.miss[0],i=m&&m.i!=null?m.i:(x.ev.find(e=>e.i!=null)||{}).i;return `<div style="margin-top:4px">• ${esc(x.r.name)} ${i!=null?`<button class="btn sm" type="button" data-ckgo="${i}">Show row</button>`:m&&m.needTo?'<button class="btn sm" type="button" data-ckgo="to">Show Discharge to</button>':''}</div>`}).join('')+(fs.length>6?`<div class="muted">+${fs.length-6} more</div>`:'')}
 document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='auForm')return;
   if(CKS.bypass){CKS.bypass=false;setTimeout(ckLogFix,0);return}
-  try{if(auMode!=='full'||form.batch||$('#aPending').checked||S.sample){setTimeout(ckLogFix,0);return}
+  try{if(CKS.batch){try{const c={id:null,sc:form.sc.join(''),dischargeTo:$('#aTo').value.trim(),age:''};CKS.batchWarn=(CKS.batchWarn||0)+ckEval(c).length}catch(x){}setTimeout(ckLogFix,0);return}
+    if(auMode!=='full'||form.batch||$('#aPending').checked||S.sample){setTimeout(ckLogFix,0);return}
     const old=form.id?S.audits.find(x=>x.id===form.id):null,q=form.queueId?S.queue.find(x=>x.id===form.queueId):null;
     const cand={id:form.id,sc:form.sc.join(''),dischargeTo:$('#aTo').value.trim(),age:old&&old.age!==''&&old.age!=null?old.age:(q?q.age:'')};
     const had=new Set(old?ckEval(old).map(x=>x.r.id):[]);const fs=ckEval(cand).filter(x=>!had.has(x.r.id)&&!(old&&S.ckDis&&S.ckDis[ckDisKey(old,x.r)]));
