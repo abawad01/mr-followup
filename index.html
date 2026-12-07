@@ -2134,6 +2134,9 @@ function saveBatch(){pullHdr();const B=form.batch,pend=$('#aPending').checked;co
     if(!b.sc.some(v=>v==='1'||v==='0'))return fail(i,`File ${h.fileNo}: score at least one standard.`);
     if(B.some((x,j)=>j!==i&&x.hdr.fileNo===h.fileNo&&x.hdr.dis===h.dis))return fail(i,`File ${h.fileNo} is in the batch twice.`);
     if(S.audits.some(a=>a.fileNo===h.fileNo&&a.dis===h.dis&&typeOf(a)==='full'))return fail(i,`File ${h.fileNo} with this discharge date already has a full audit.`)}
+  if(!pend&&!S.sample&&!CKS.batchAny){const W=[];B.forEach((b,i)=>{try{const q=b.qid?S.queue.find(x=>x.id===b.qid):null;const fs=ckEval({id:null,sc:b.sc.join(''),dischargeTo:b.hdr.to||'',age:q?q.age:''});if(fs.length)W.push({i,no:b.hdr.fileNo,fs})}catch(e){}});
+    if(W.length){$('#auMsg').innerHTML=`<div style="text-align:left"><b style="color:var(--warn)">Check before saving: ${W.length} file${W.length>1?'s have':' has'} entries that look inconsistent.</b>${W.map(w=>`<div style="margin-top:6px"><b class="mono">${esc(w.no)}</b> <button class="btn sm" type="button" data-cktab="${w.i}">Open this file</button><div class="small">${w.fs.slice(0,5).map(x=>'• '+esc(x.r.name)).join('<br>')}${w.fs.length>5?`<br>+${w.fs.length-5} more`:''}</div></div>`).join('')}<div class="row" style="margin-top:8px"><button class="btn sm primary" type="button" id="ckBatchAny">Save anyway</button><span class="small muted">Or open the file, correct the rows, and press Save again.</span></div></div>`;return false}}
+  CKS.batchAny=false;
   const date=$('#aDate').value,aud=$('#aAuditor').value,fu0=S.fu.length;let n=0;
   const missed=[];CKS.batch=true;CKS.batchWarn=0;
   try{for(const b of B){form={id:null,sc:b.sc.slice(),result:null,queueId:b.qid};pushHdr(b.hdr);$('#aDate').value=date;$('#aAuditor').value=aud;$('#aPending').checked=pend;
@@ -4468,6 +4471,8 @@ document.addEventListener('submit',e=>{if(!e.target||e.target.id!=='auForm')retu
   }catch(err){console.error(err);setTimeout(ckLogFix,0)}},true);
 $('#auMsg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='ckSaveAny'){CKS.bypass=true;$('#auMsg').textContent='';$('#auForm').requestSubmit();return}
+  if(b.id==='ckBatchAny'){CKS.batchAny=true;$('#auMsg').textContent='';saveBatch();return}
+  if(b.dataset.cktab!=null){showTab(+b.dataset.cktab);$('#auForm').scrollIntoView({behavior:'smooth',block:'start'});return}
   if(b.dataset.ckgo!=null){if(b.dataset.ckgo==='to'){const t=$('#aTo');t.scrollIntoView({behavior:'smooth',block:'center'});t.focus();return}
     const el=$(`#crits [data-crow="${b.dataset.ckgo}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}}});
 
