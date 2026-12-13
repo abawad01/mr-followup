@@ -3168,6 +3168,7 @@ setMode();
 .anS{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;white-space:nowrap}
 .anS.ok{background:#dff3e4;color:#1d6b34}.anS.no{background:#fde2e1;color:#a12622}.anS.na{background:#eceff1;color:#455a64}
 .anInf{color:var(--muted);font-size:12px}
+.anWarn{background:#fff4e0;border:1px solid #f0c36d;border-radius:8px;padding:8px 10px;font-size:13px}
 </style>
 <script>
 (function(){
@@ -3229,14 +3230,72 @@ async function ocrWorker(prog){if(OCRW)return OCRW;
   OCRW=await Tesseract.createWorker('eng',1,{workerPath:OCR_BASE+'worker.min.js',corePath:OCR_BASE,langPath:OCR_BASE,workerBlobURL:false,gzip:true,
     logger:m=>{if(m&&m.status)prog(m.status,m.progress)}});
   await OCRW.setParameters({preserve_interword_spaces:'1'});return OCRW}
-function prepCanvas(p){/* upscale small screenshots and make grey for better reading */
+function prepCanvas(p){/* upscale small screenshots for better reading */
   const k=p.w<1400?Math.min(2.5,1800/p.w):1;const c=document.createElement('canvas');c.width=Math.round(p.w*k);c.height=Math.round(p.h*k);const x=c.getContext('2d');
-  x.imageSmoothingQuality='high';x.drawImage(p.cv,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),a=d.data;
-  for(let i=0;i<a.length;i+=4){const g=.299*a[i]+.587*a[i+1]+.114*a[i+2];a[i]=a[i+1]=a[i+2]=g}x.putImageData(d,0,0);return c}
+  x.imageSmoothingQuality='high';x.drawImage(p.cv,0,0,c.width,c.height);return c}
+let FORM=null;
 async function readImages(){const prog=(s,v)=>{$n('#anProg').textContent=({'loading tesseract core':'Preparing the reader…','initializing tesseract':'Preparing the reader…','loading language traineddata':'Loading English (first time only)…','initializing api':'Preparing the reader…','recognizing text':'Reading the screenshot… '+Math.round((v||0)*100)+'%'})[s]||''};
-  prog('initializing tesseract');const w=await ocrWorker(prog);const parts=[];
-  for(const p of pics){const {data}=await w.recognize(prepCanvas(p));parts.push(data.text)}
+  prog('initializing tesseract');const w=await ocrWorker(prog);const parts=[];FORM={};
+  for(const p of pics){const c=prepCanvas(p);
+    await w.setParameters({tessedit_pageseg_mode:'3'});const r1=await w.recognize(c,{},{text:true,blocks:true});
+    await w.setParameters({tessedit_pageseg_mode:'11'});const r2=await w.recognize(c,{},{text:true});
+    const main=r1.data.text,seen=new Set(main.split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean));
+    const extra=r2.data.text.split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(s=>s&&!seen.has(s)&&!main.includes(s));
+    parts.push(main+(extra.length?'\n'+extra.join('\n'):''));
+    FORM._conf=Math.min(FORM._conf??100,r1.data.confidence??100);
+    try{const fm=boxForm(r1.data.blocks,c);for(const k in fm)if(FORM[k]==null||FORM[k]==='')FORM[k]=fm[k]}catch(e){console.warn('form',e)}}
   $n('#anProg').textContent='';return parts.join('\n')}
+
+/* ---- form fields: read values by where they sit next to / under their labels ---- */
+const FL=[['surgeon',/(?<!asst\.?\s{0,2})\bsurgeon\b(?!\s*2)/i,1],['asst',/asst\.?\s*surgeon(?!\s*2)/i,1],['anesth',/(?<!asst\.?\s{0,2})\ban(?:a)?esthesiologist/i,1],['asstAn',/asst\.?\s*an(?:a)?esthesiologist/i,1],
+  ['tech',/an(?:a)?esthesia\s*technician/i,1],['scrub',/scrub\s*nurse/i,1],['circ',/circulat\w*\s*nurse/i,1],['anType',/type\s*of\s*an(?:a)?esthesia/i],
+  ['start',/start\w*\s*date\s*(?:&|and)?\s*time/i],['finish',/finish\w*\s*date\s*(?:&|and)?\s*time/i],['proc',/operation\s*\/\s*procedure(?!\s*desc)/i],
+  ['preDx',/pre[-\s]?op\.?\s*diagnosis/i],['postDx',/post[-\s]?op\.?\s*diagnosis/i],['blood',/blood\s*loss/i],['desc',/procedure\s*description/i],['histo',/histopath\w*\s*sample(?:\s*sent)?/i]];
+const STAFF=new Set(FL.filter(x=>x[2]).map(x=>x[0]));
+const anyLabel=s=>FL.some(x=>x[1].test(s))||/^(?:asst|date\s*&|cancel+ed notes|operative notes|co\s*sign)/i.test(s);
+const junkW=s=>/^[^A-Za-z0-9]+$/.test(s)||/^[il|!\[\]{}()fjJ¥*'"`]{1,2}$/.test(s);
+const cleanV=s=>s.replace(/^[\s*¥|\[\]{}()'"=#:;.,_\-–—~]+/,'').replace(/[\s|\[\]{}]+$/,'').replace(/\s{2,}/g,' ').trim();
+function boxForm(blocks,cv){const lines=[];(blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(pg=>(pg.lines||[]).forEach(l=>{const ws=(l.words||[]).filter(w=>w.text&&w.text.trim()).map(w=>({t:w.text,b:w.bbox}));if(ws.length)lines.push({ws,b:l.bbox})})));
+  const fm={},req={};lines.forEach(L=>{let s='';L.ws.forEach(w=>{w.s=s.length;s+=(s?' ':'')+w.t;if(w.s)w.s++;w.e=s.length});L.t=s});
+  const H=ws=>{const h=ws.map(w=>w.b.y1-w.b.y0).sort((a,b)=>a-b);return h[Math.floor(h.length/2)]||12};
+  for(const [key,re] of FL){for(const L of lines){const m=L.t.match(re);if(!m)continue;
+    const lw=L.ws.filter(w=>w.e>m.index&&w.s<m.index+m[0].length);if(!lw.length)continue;const h=H(lw),lx0=lw[0].b.x0,lx1=lw[lw.length-1].b.x1,ly1=Math.max(...lw.map(w=>w.b.y1));
+    let j=L.ws.indexOf(lw[lw.length-1])+1;const after=L.t.slice(m.index+m[0].length,m.index+m[0].length+4);req[key]=/\*/.test(after)||/\*$/.test(lw[lw.length-1].t);
+    if(key==='histo'){fm.histo=checkBox(L,j,cv,h);break}
+    /* right side, same line */
+    const cy=(L.b.y0+L.b.y1)/2,ly0=Math.min(...lw.map(w=>w.b.y0));const row=[];for(const K of lines)K.ws.forEach((w,i)=>{const wc=(w.b.y0+w.b.y1)/2;if(Math.abs(wc-(ly0+ly1)/2)<h*.7&&w.b.x0>lx1-2&&!(K===L&&i<j))row.push({w,K,i})});row.sort((p,q)=>p.w.b.x0-q.w.b.x0);
+    const right=[];let px=lx1;for(const {w,K,i} of row){if(w.b.x0-px>(right.length?4*h:16*h))break;if(!right.length&&(junkW(w.t)||w.t==='*')){px=w.b.x1;continue}if(anyLabel(K.t.slice(w.s)))break;px=w.b.x1;right.push(w.t)}
+    let v=cleanV(right.join(' '));if(v&&anyLabel(v))v='';
+    /* or under the label */
+    if(!v){let xEnd=lx0+Math.max(lx1-lx0,10*h);for(const K of lines){if(Math.abs(K.b.y0-L.b.y0)>h*.8)continue;for(const w of K.ws)if(w.b.x0>lx1+h*.5&&w.b.x0<xEnd&&anyLabel(K.t.slice(w.s)))xEnd=w.b.x0-h*.3}
+      const below=lines.filter(K=>K!==L&&K.b.y0>ly1-h*.3&&K.b.y0<ly1+3*h).sort((a,b)=>a.b.y0-b.b.y0);
+      for(const K of below){const ws=K.ws.filter(w=>w.b.x0>=lx0-1.5*h&&w.b.x0<xEnd&&!junkW(w.t));if(!ws.length)continue;const t=cleanV(ws.map(w=>w.t).join(' '));if(t&&!anyLabel(t)){v=t;break}if(anyLabel(t))break}}
+    fm[key]=v;break}}
+  fm.cosign=cosign(lines);fm._req=req;return fm}
+function inkLeft(cv,x0,y0,y1,h){/* ink inside the box left of the word, box borders removed */
+  const x=cv.getContext('2d',{willReadFrequently:true});const a=Math.max(0,Math.round(x0-1.9*h)),w=Math.max(2,Math.round(1.75*h)),t=Math.max(0,Math.round(y0-.3*h)),hh=Math.max(2,Math.round(y1-y0+.6*h));
+  const d=x.getImageData(a,t,w,hh).data;const g=new Float32Array(w*hh);for(let i=0;i<g.length;i++)g[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  const s=Array.from(g).sort((p,q)=>p-q);const bg=s[Math.floor(s.length*.85)],dk=s[Math.floor(s.length*.03)];const th=dk+(bg-dk)*.5;if(bg-dk<40)return 0;
+  const m=Array.from(g,v=>v<th?1:0);const rowF=[],colF=[];for(let y=0;y<hh;y++){let c=0;for(let xx=0;xx<w;xx++)c+=m[y*w+xx];rowF.push(c/w)}for(let xx=0;xx<w;xx++){let c=0;for(let y=0;y<hh;y++)c+=m[y*w+xx];colF.push(c/hh)}
+  const rows=rowF.map((f,y)=>f>.45?y:-1).filter(y=>y>=0),cols=colF.map((f,x)=>f>.45?x:-1).filter(x=>x>=0);
+  let X0=0,X1=w-1,Y0=0,Y1=hh-1;if(cols.length>=2){X0=cols[0];X1=cols[cols.length-1]}if(rows.length>=2){Y0=rows[0];Y1=rows[rows.length-1]}
+  const pad=Math.max(1,Math.round(h*.12));let c=0,n=0;for(let y=Y0+pad;y<=Y1-pad;y++)for(let xx=X0+pad;xx<=X1-pad;xx++){n++;c+=m[y*w+xx]}return n>4?c/n:0}
+function checkBox(L,j,cv,h){if(!cv)return null;const ws=L.ws.slice(j);const yes=ws.find(w=>/yes$/i.test(w.t)),no=ws.find(w=>/no$/i.test(w.t)&&!/yes/i.test(w.t));if(!yes||!no)return null;
+  const start=w=>{const k=/yes$/i.test(w.t)?3:2;return w.t.length>k?w.b.x1-(w.b.x1-w.b.x0)*k/w.t.length:w.b.x0};
+  const a=inkLeft(cv,start(yes),yes.b.y0,yes.b.y1,h),b=inkLeft(cv,start(no),no.b.y0,no.b.y1,h);
+  if(a>b*1.6&&a-b>.06)return 'yes';if(b>a*1.6&&b-a>.06)return 'no';return null}
+function cosign(lines){for(const L of lines){const i=L.ws.findIndex(w=>/co\s*-?sign/i.test(w.t)||(/^co$/i.test(w.t)&&L.ws[L.ws.indexOf(w)+1]&&/^sign/i.test(L.ws[L.ws.indexOf(w)+1].t)));if(i<0)continue;
+    const h=L.ws[i].b.y1-L.ws[i].b.y0,x0=L.ws[i].b.x0-.5*h;const nx=L.ws.slice(i+1).find(w=>!/^(by|sign)$/i.test(w.t));const x1=nx?nx.b.x0-.3*h:L.ws[i].b.x1+6*h;
+    const gx0=L.ws[0].b.x0-h,gx1=L.ws[L.ws.length-1].b.x1+h;
+    const row=lines.filter(K=>K!==L&&K.b.y0>L.b.y1-.2*h&&K.b.y0<L.b.y1+2.2*h&&K.ws.some(w=>w.b.x0>=gx0&&w.b.x1<=gx1+10*h));
+    if(!row.length)return null;const ws=row.flatMap(K=>K.ws).filter(w=>w.b.x0>=gx0);if(!ws.some(w=>w.b.x1<x0||w.b.x0>x1))return null;
+    return ws.some(w=>{const c=(w.b.x0+w.b.x1)/2;return c>x0&&c<x1&&!junkW(w.t)})?'filled':'empty'}return null}
+/* same idea for pasted text: "Label * value" or value on the next line */
+function textForm(T){const fm={},ls=T.split('\n');for(const [key,re] of FL){for(let i=0;i<ls.length;i++){const m=ls[i].match(re);if(!m)continue;
+    let rest=ls[i].slice(m.index+m[0].length);rest=rest.split(/\s{3,}/).map(cleanV).filter(Boolean)[0]||'';if(rest&&anyLabel(rest))rest='';
+    if(key==='histo'){const r=ls[i].slice(m.index+m[0].length);fm.histo=/\b(?:yes)\b/i.test(r)&&!/\bno\b/i.test(r)?'yes':/\bno\b/i.test(r)&&!/\byes\b/i.test(r)?'no':null;break}
+    if(!rest)for(let k=i+1;k<Math.min(ls.length,i+3);k++){const c=cleanV(ls[k].trim().split(/\s{3,}/)[0]||'');if(c&&!anyLabel(c)){rest=c;break}if(c)break}
+    fm[key]=rest;break}}return fm}
 
 /* ================= ON THIS PC: audit rules ================= */
 const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,sept:8,oct:9,nov:10,dec:11};
@@ -3253,7 +3312,7 @@ function labeledTime(T,labels){const m=T.match(new RegExp('(?:'+labels+')[^\\n\\
 function grab(T,labels,max=90){const m=T.match(new RegExp('(?:^|\\n|\\s)(?:'+labels+')\\s*(?:name)?\\s*[:：\\-]\\s*([^\\n]{3,'+max+'})','i'));return m?m[1].replace(/\s{2,}.*$/,'').replace(/[|]+.*$/,'').trim():null}
 const has=(T,re)=>re.test(T);
 const PROC_WORDS=/\b[a-z-]*(?:ectomy|otomy|ostomy|plasty|oscopy|pexy|rrhaphy|lysis|desis)\b|\b(?:hernia repair|herniorrhaphy|orif|k-?wire|debridement|incision and drainage|i\s*&\s*d|excision|biopsy|d\s*&\s*c|dilatation and curettage|circumcision|lscs|c-?section|caesarean|cesarean|tah|bso|turp|turbt|eswl|dj stent|stenting|amputation|skin graft|tonsillectomy|adenoidectomy|cataract|phaco|arthroplasty|arthroscopy|lap(?:aroscopic)?\s+\w+)\b/gi;
-function analyseText(raw){const T=raw.replace(/\r/g,'');const L=T.toLowerCase();const f={};
+function analyseText(raw,form,textFirst){const T=raw.replace(/\r/g,'');const L=T.toLowerCase();const f={};
   const age=T.match(/\bage\s*[:\-]?\s*(\d{1,3})\b/i)||T.match(/\b(\d{1,3})\s*(?:y|yr|yrs|years?)\b(?:\s*old)?/i);f.age=age?+age[1]:null;if(f.age>120)f.age=null;
   const ageM=!f.age&&T.match(/\b(\d{1,2})\s*(?:m|months?)\b/i);if(ageM)f.ageMonths=+ageM[1];
   f.sex=/\bfemale\b|\bsex\s*[:\-]?\s*f\b|\bgender\s*[:\-]?\s*f\b/i.test(T)?'F':/\bmale\b|\bsex\s*[:\-]?\s*m\b|\bgender\s*[:\-]?\s*m\b/i.test(T)?'M':null;
@@ -3274,7 +3333,7 @@ function analyseText(raw){const T=raw.replace(/\r/g,'');const L=T.toLowerCase();
   f.implant=has(L,/\b(implant|prosthe|mesh|plate|screws?|k-?wire|nail|stent|pacemaker|intraocular lens|iol)\b/)&&!has(L,/\bimplants?\s*[:\-]?\s*(?:none|nil|no|n\/a)\b/);
   f.blood=has(L,/\b(transfus|prbc|packed (?:red )?cells|ffp|platelets? (?:unit|transf)|blood units?|cross ?match(?:ed)? .* (?:given|transfused))\b/)&&!has(L,/\b(no (?:blood )?transfusion|transfusion\s*[:\-]?\s*(?:none|nil|no))\b/);
   const ebl=T.match(/\b(?:ebl|estimated blood loss|blood loss)\s*[:\-]?\s*(\d+)\s*(?:ml|cc)?/i);f.ebl=ebl?+ebl[1]:null;
-  f.comp=has(L,/\bcomplications?\s*[:\-]?\s*(?:none|nil|no\b|n\/a|not? )/)?'none':has(L,/\bcomplications?\b/)?'mentioned':null;
+  f.comp=has(L,/\bcomplications?\s*[:\-]?\s*(?:none|nil|no\b|n\/a|not? )|\bno (?:intra-?op(?:erative)?\s+|immediate\s+|post-?op(?:erative)?\s+)?complications?\b|uneventful|without complications?/)?'none':has(L,/\bcomplications?\b/)?'mentioned':null;
   f.death=has(L,/\b(expired|deceased|death|died|passed away|time of death|dama?\b(?!ge))\b/)&&!has(L,/\bdeath summary\s*[:\-]?\s*(?:n\/a|na)\b/);
   f.icu=has(L,/\b(icu|picu|nicu|ccu|hdu|intensive care)\b/);
   f.extTr=has(L,/\b(transfer(?:red)? to (?:another|other|\w+ (?:hospital|medical city|center|centre))|referr(?:al|ed) to (?:another|\w+ hospital)|discharge (?:type|to)\s*[:\-]?\s*transfer)\b/);
@@ -3290,8 +3349,30 @@ function analyseText(raw){const T=raw.replace(/\r/g,'');const L=T.toLowerCase();
   f.tStart=labeledTime(T,'(?:surgery|operation|procedure|op)\\s*start|start(?:ed)?(?:\\s*time)?|incision(?:\\s*time)?|time in|in time');
   f.tEnd=labeledTime(T,'(?:surgery|operation|procedure|op)\\s*end|end(?:ed)?(?:\\s*time)?|finish(?:ed)?|closure(?:\\s*time)?|time out|out time');
   f.anStart=labeledTime(T,'an(?:a)?esthesia start|induction');f.anEnd=labeledTime(T,'an(?:a)?esthesia end|extubation');
-  {const all=[...T.matchAll(new RegExp(DRX,'gi'))].map(m=>({d:pDate(m[1],m[2],m[3]),t:m[2]||null})).filter(x=>x.d).sort((a,b)=>a.d-b.d);
+  if(/admi|discharg|\bdoa\b|\bdod\b/i.test(T)){const all=[...T.matchAll(new RegExp(DRX,'gi'))].map(m=>({d:pDate(m[1],m[2],m[3]),t:m[2]||null})).filter(x=>x.d).sort((a,b)=>a.d-b.d);
    if(all.length){if(!f.adm||!f.adm.d){f.adm={...all[0],guess:1}}if((!f.dis||!f.dis.d)&&all.length>1&&+all[all.length-1].d!==+f.adm.d){f.dis={...all[all.length-1],guess:1}}}}
+  /* operative note screen fields */
+  {const ok=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>v!=null&&v!==''));const tf=textForm(T);
+   const keep=o=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>v!=null));const fm=textFirst?{...tf,...keep(form),...ok(tf)}:{...tf,...keep(form)};if(form&&form._req)fm._req=form._req;if(form&&form.cosign)fm.cosign=form.cosign;
+   f.lowQ=form&&form._conf!=null&&form._conf<85;
+   {const nameLike=v=>/\(?\s*EMP/i.test(v)||(/^[^a-z]*$/.test(v)&&v.split(/\s+/).filter(w=>/^[A-Z]{3,}$/.test(w)).length>=2&&!PROC_WORDS.test(v));
+    const chk={anType:v=>(v.match(/general|spinal|epidural|regional|block|local|sedation|\bmac\b|combined/i)||[])[0],
+     start:v=>{const m=v.match(/\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|\d{4}-\d{2}-\d{2}/),t=v.match(/\b\d{1,2}:\d{2}\b/);return m||t?[m&&m[0],t&&t[0]].filter(Boolean).join(' '):null},
+     blood:v=>(v.match(/\d+\s*(?:ml|cc)?|minimal|negligible|nil|none|minor|moderate|massive|mild/i)||[])[0],
+     text:v=>!nameLike(v)&&(v.replace(/[^A-Za-z]/g,'').length/v.replace(/\s/g,'').length>.6)&&/[A-Za-z]{4,}/.test(v)?v:null,
+     staff:v=>/[A-Za-z]{3,}\W+[A-Za-z]{3,}/.test(v)?v:null};chk.finish=chk.start;
+    let bad=0;FL.forEach(([k])=>{const v=fm[k];if(v===undefined||k==='histo')return;if(v===''){if(f.lowQ)fm[k]=undefined;return}
+      PROC_WORDS.lastIndex=0;const fn=chk[k]||(STAFF.has(k)?chk.staff:chk.text);const r=fn(v);PROC_WORDS.lastIndex=0;if(r==null){fm[k]=undefined;bad++}else fm[k]=r});
+    if(bad>=3)f.lowQ=true}
+   const found=FL.filter(x=>fm[x[0]]!==undefined).length;
+   if(found>=3){f.form=fm;f.surgery=true;
+    if(fm.proc)f.proc=fm.proc;if(fm.preDx)f.dx=fm.preDx;f.postDx=fm.postDx||null;
+    const at=(fm.anType||'').toLowerCase();const an=/general|\bga\b/.test(at)?'GA':/spinal/.test(at)?'Spinal':/epidural/.test(at)?'Epidural':/block|regional/.test(at)?'Regional':/sedation|mac/.test(at)?'Sedation':/local/.test(at)?'Local':null;if(an)f.an=an;
+    const dt=s=>{if(!s)return{};const m=s.match(new RegExp(DRX,'i'));const t=(s.match(/\b(\d{1,2}:\d{2})\b/)||[])[1]||null;return{d:m?pDate(m[1],t||m[2],m[3]):null,t}};
+    const st=dt(fm.start),fi=dt(fm.finish);if(st.d)f.opd={d:st.d,t:null};if(st.t)f.tStart=st.t;if(fi.t)f.tEnd=fi.t;if(st.d&&fi.d)f.opMin=(fi.d-st.d)/6e4;
+    if(fm.blood){const n=fm.blood.match(/(\d+)\s*(?:ml|cc)?/i);if(n)f.ebl=+n[1];else f.bloodTxt=fm.blood}
+    if(fm.histo==='yes'){f.specimen=true;f.histoSrc=1}else if(fm.histo==='no'){f.specimen=false;f.histoSrc=1}else if(fm.histo!==undefined)f.histoUnclear=true}}
+  if(!f.an&&/\bg\.?\s*an(?:a)?esthesia/i.test(T))f.an='GA';
   if(f.adm&&f.dis&&f.adm.d&&f.dis.d){f.los=(f.dis.d-f.adm.d)/864e5}
   f.short=f.los!=null&&f.los<1;
   f.kind=f.delivery?(f.cs?'cs':'delivery'):f.surgery?'surgery':f.endo?'endo':'medical';
@@ -3307,7 +3388,7 @@ const SEEN={
   histo:/histopath\w*\s*(?:report|result)|pathology (?:report|result)/,impl:/implant (?:record|sticker|log|chart)/,bt:/transfusion (?:record|form|consent)|blood (?:consent|transfusion form)/,
   parto:/partograph/,deln:/delivery (?:note|record|summary)/,nb:/new ?born (?:assessment|exam|record)|neonatal (?:assessment|exam)/,
   vte:/\bvte\b|venous thrombo|dvt (?:prophylaxis|risk)/,ds:/discharge summary/,dth:/death summary|death certificate/,trs:/transfer (?:summary|note|form)/,ord:/physician orders?|doctor(?:'s)? orders?|\borders?\b/,nass:/nursing assessment|nursing admission/};
-function records(f){const R=[],add=(k,en,ar,cond,why)=>{if(cond)R.push({k,en,ar,why,seen:f.seen(k)})};const an=f.an&&f.an!=='Local',op=f.kind==='surgery'||f.kind==='cs';
+function records(f){const R=[],add=(k,en,ar,cond,why)=>{if(cond)R.push({k,en,ar,why,seen:f.seen(k)||(f.form&&k==='opn'),other:f.form&&k!=='opn'&&!f.seen(k)})};const an=f.an&&f.an!=='Local',op=f.kind==='surgery'||f.kind==='cs';
   add('gcons','General consent','الموافقة العامة',true);
   add('icons','Informed consent (procedure)','الموافقة المستنيرة للإجراء',op||f.kind==='endo');
   add('acons','Anaesthesia consent','موافقة التخدير',an||(op&&!f.an));
@@ -3339,7 +3420,7 @@ function naStd(f){const op=f.kind==='surgery'||f.kind==='cs';const out=[];
    [/pre\s*-?an(a)?esthesia/i,(!op&&f.kind!=='endo')||f.an==='Local',1,f.an==='Local'?'Local anaesthesia only':'No operation or anaesthesia',f.an==='Local'?'تخدير موضعي فقط':'لا توجد عملية ولا تخدير'],
    [/pre-?operative check/i,!op,1,'No operation','لا توجد عملية'],
    [/histopathology/i,!f.specimen,0,'No specimen mentioned','لم يُذكر إرسال عينة'],
-   [/death summary/i,!f.death,1,'Patient did not die','المريض لم يتوفَّ'],
+   [/death summary/i,!f.death,0,'Patient did not die','المريض لم يتوفَّ'],
    [/discharge summary/i,f.death,1,'Patient died: death summary instead','وفاة: يُكتفى بملخص الوفاة'],
    [/transfer to another facility/i,!f.extTr,0,'No transfer to another facility shown','لا يظهر نقل لمنشأة أخرى'],
    [/transfer su?m+ary/i,!f.unitTr,0,'No transfer between units shown','لا يظهر نقل بين الأقسام'],
@@ -3351,7 +3432,7 @@ function naStd(f){const op=f.kind==='surgery'||f.kind==='cs';const out=[];
    [/radiology/i,!f.imaging,0,'No imaging shown','لا تظهر أشعة'],
    [/verbal and telephone/i,!f.verbal,0,'No verbal or phone order shown','لا تظهر أوامر شفهية أو هاتفية'],
    [/vte/i,f.paeds,1,'Paediatric patient','مريض أطفال']];
-  (S.criteria||[]).forEach((c,i)=>{const name=String(c).replace(/\s+/g,' ').trim();for(const [re,cond,sure,en,ar] of rules)if(re.test(name)&&cond){out.push({name,sure,en,ar});break}});
+  (S.criteria||[]).forEach((c,i)=>{const name=String(c).replace(/\s+/g,' ').trim();for(let [re,cond,sure,en,ar] of rules){if(/histopath/.test(re.source)&&f.histoSrc){sure=1;en='Histopathology box: No';ar='خانة الأنسجة: No'}if(re.test(name)&&cond){if(f.form&&!sure)break;out.push({name,sure,en,ar});break}}});
   return out}
 function fmtD(x){if(!x||!x.d)return null;const d=x.d;return d.toISOString?`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}${x.t?' '+x.t:''}`:null}
 const mins=t=>{if(!t)return null;const [h,m]=t.split(':').map(Number);return h*60+m};
@@ -3359,6 +3440,7 @@ function timeline(f){const ev=[],iss=[];
   if(f.adm)ev.push(['Admission'+(f.adm.guess?' (earliest date shown)':''),'الدخول'+(f.adm.guess?' (أقدم تاريخ ظاهر)':''),fmtD(f.adm)]);if(f.opd)ev.push(['Operation date','تاريخ العملية',fmtD(f.opd)]);
   if(f.anStart)ev.push(['Anaesthesia start','بداية التخدير',f.anStart]);if(f.tStart)ev.push(['Operation start','بداية العملية',f.tStart]);
   if(f.tEnd)ev.push(['Operation end','نهاية العملية',f.tEnd]);if(f.anEnd)ev.push(['Anaesthesia end','نهاية التخدير',f.anEnd]);if(f.dis)ev.push(['Discharge'+(f.dis.guess?' (latest date shown)':''),'الخروج'+(f.dis.guess?' (آخر تاريخ ظاهر)':''),fmtD(f.dis)]);
+  if(f.opMin!=null&&f.opMin<0)iss.push(['Finishing date/time is before the start.','وقت النهاية قبل البداية.']);
   if(f.los!=null){const h=Math.round(f.los*24);ev.push(['Length of stay','مدة التنويم',f.los>=1?`${Math.round(f.los*10)/10} ${lang==='ar'?'يوم':'d'}`:`${h} ${lang==='ar'?'ساعة':'h'}`])}
   const s=mins(f.tStart),e=mins(f.tEnd);if(s!=null&&e!=null){const dur=e>=s?e-s:e+1440-s;if(e<s&&s-e<180)iss.push(['Operation end time is before the start time — check the times.','وقت نهاية العملية قبل بدايتها — راجع الأوقات.']);else ev.push(['Operation duration','مدة العملية',lang==='ar'?`${Math.floor(dur/60)} س ${dur%60} د`:`${Math.floor(dur/60)}h ${dur%60}m`]);if(dur>12*60)iss.push(['Operation longer than 12 hours — check the times.','العملية أطول من 12 ساعة — راجع الأوقات.'])}
   const as=mins(f.anStart);if(as!=null&&s!=null&&as>s&&as-s<180)iss.push(['Anaesthesia starts after the incision.','بداية التخدير بعد بداية العملية.']);
@@ -3367,29 +3449,45 @@ function timeline(f){const ev=[],iss=[];
   return {ev,iss}}
 const KIND={surgery:['Surgical admission','تنويم جراحي'],cs:['Caesarean delivery','ولادة قيصرية'],delivery:['Delivery','ولادة'],endo:['Endoscopy / procedure','منظار / إجراء'],medical:['Medical admission (no operation found)','تنويم باطني (لم تُذكر عملية)']};
 const ANX={GA:['General (GA)','تخدير عام (GA)'],Spinal:['Spinal','تخدير نصفي (Spinal)'],Epidural:['Epidural','تخدير فوق الجافية (Epidural)'],Regional:['Regional block','تخدير موضعي ناحي (Block)'],Sedation:['Sedation / MAC','تهدئة (Sedation)'],Local:['Local','تخدير موضعي (Local)']};
+const FLN={surgeon:['Surgeon','الجراح'],asst:['Asst. surgeon','مساعد الجراح'],anesth:['Anesthesiologist','طبيب التخدير'],asstAn:['Asst. anesthesiologist','مساعد طبيب التخدير'],tech:['Anesthesia technician','فني التخدير'],scrub:['Scrub nurse','ممرض/ة العمليات (Scrub)'],circ:['Circulating nurse','ممرض/ة المساعدة (Circulating)'],anType:['Type of anesthesia','نوع التخدير'],start:['Starting date & time','تاريخ ووقت البداية'],finish:['Finishing date & time','تاريخ ووقت النهاية'],proc:['Operation / procedure','العملية / الإجراء'],preDx:['Pre-op diagnosis','التشخيص قبل العملية'],postDx:['Post-op diagnosis','التشخيص بعد العملية'],histo:['Histopathology sample sent','إرسال عينة للأنسجة'],blood:['Blood loss','فقد الدم'],desc:['Procedure description','وصف العملية']};
+function formTable(f,t){const fm=f.form,rq=fm._req||{};const rows=[];
+  FL.forEach(([k])=>{if(fm[k]===undefined)return;const v=fm[k];let cell;
+    if(k==='histo')cell=v==='yes'?`<span class="anS ok">Yes</span>`:v==='no'?`<span class="anS na">No</span>`:`<span class="anS no">${t('not readable — check','غير مقروءة — راجع')}</span>`;
+    else if(!v)cell=rq[k]?`<span class="anS no">${t('empty (required)','فاضية (إجبارية)')}</span>`:`<span class="anS na">${t('empty','فاضية')}</span>`;
+    else if(STAFF.has(k))cell=`<span class="anS ok">${t('filled','معبّأة')}</span>`;
+    else cell=`<span dir="auto">${esc(v.length>90?v.slice(0,90)+'…':v)}</span>`;
+    rows.push(`<tr><td>${t(...FLN[k])}</td><td>${cell}</td></tr>`)});
+  if(fm.cosign)rows.push(`<tr><td>CoSign By</td><td>${fm.cosign==='filled'?`<span class="anS ok">${t('filled','معبّأ')}</span>`:`<span class="anS no">${t('empty','فاضي')}</span>`}</td></tr>`);
+  return `<h4>${t('Operative note screen','شاشة تقرير العملية')}</h4><table>${rows.join('')}</table><p class="anInf">${t('Staff fields show filled / empty only; names are not shown.','خانات الطاقم تظهر معبّأة / فاضية فقط بدون أسماء.')}</p>`}
 function renderLocal(f){const A=lang==='ar',t=(en,ar)=>A?ar:en,inf=`<span class="anInf">${t('(inferred)','(استنتاج)')}</span>`;let h='';
+  if(f.lowQ)h+=`<p class="anWarn">${t('This looks like a photo of the screen, so some fields could not be read reliably and are left out. For a full reading take a screenshot on the work PC: press Win + Shift + S, select the window, then press Ctrl + V here.','يبدو أنها صورة مصوّرة للشاشة بالجوال، فبعض الخانات ما انقرت بشكل موثوق وتُركت. للقراءة الكاملة خذ لقطة شاشة من جهاز الدوام: اضغط Win + Shift + S وحدد النافذة، ثم Ctrl + V هنا.')}</p>`;
   const sum=[];sum.push(`<b>${t('Type','النوع')}:</b> ${t(...KIND[f.kind])}${f.short?' · '+t('short stay (under 24 h)','إقامة قصيرة (أقل من 24 ساعة)'):''}`);
   const who=[f.age!=null?(A?`${f.age} سنة`:`${f.age} y`):f.ageMonths!=null?(A?`${f.ageMonths} شهر`:`${f.ageMonths} months`):null,f.sex?t(f.sex==='F'?'female':'male',f.sex==='F'?'أنثى':'ذكر'):null].filter(Boolean).join(', ');if(who)sum.push(`<b>${t('Patient','المريض')}:</b> ${esc(who)}`);
   if(f.dept)sum.push(`<b>${t('Department','القسم')}:</b> ${esc(f.dept)}`);if(f.dx)sum.push(`<b>${t('Diagnosis','التشخيص')}:</b> ${esc(f.dx)}`);
   h+=`<h4>${t('Case summary','ملخص الحالة')}</h4><ul>${sum.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   if(f.kind!=='medical'){const pr=[];if(f.proc)pr.push(`<b>${t('Procedure','الإجراء')}:</b> ${esc(f.proc)}`);
     pr.push(`<b>${t('Anaesthesia','التخدير')}:</b> ${f.an?t(...ANX[f.an]):t('not shown','غير ظاهر')}`);if(f.urg)pr.push(`<b>${t('Urgency','الأولوية')}:</b> ${t(f.urg,f.urg==='Emergency'?'طارئة':'مجدولة')}`);
-    pr.push(`<b>${t('Specimen','عينة')}:</b> ${f.specimen?t('yes','نعم'):t('not mentioned','لم تُذكر')}`);if(f.implant)pr.push(`<b>${t('Implant','زرعة')}:</b> ${t('yes','نعم')}`);
-    if(f.ebl!=null)pr.push(`<b>${t('Blood loss','فقد الدم')}:</b> ${f.ebl} ml`);if(f.blood)pr.push(`<b>${t('Transfusion','نقل دم')}:</b> ${t('yes','نعم')}`);
+    pr.push(`<b>${t('Specimen','عينة')}:</b> ${f.histoUnclear?t('box not readable — check on screen','الخانة غير مقروءة — راجعها في الشاشة'):f.specimen?t('yes','نعم')+(f.histoSrc?t(' (box ticked)',' (الخانة مؤشرة)'):''):f.histoSrc?t('no (box ticked)','لا (الخانة مؤشرة)'):t('not mentioned','لم تُذكر')}`);if(f.postDx)pr.push(`<b>${t('Post-op diagnosis','التشخيص بعد العملية')}:</b> ${/^same\b/i.test(f.postDx)?t('same as pre-op','نفس التشخيص قبل العملية'):esc(f.postDx)}`);if(f.implant)pr.push(`<b>${t('Implant','زرعة')}:</b> ${t('yes','نعم')}`);
+    if(f.ebl!=null)pr.push(`<b>${t('Blood loss','فقد الدم')}:</b> ${f.ebl} ml`);else if(f.bloodTxt)pr.push(`<b>${t('Blood loss','فقد الدم')}:</b> ${esc(f.bloodTxt)}`);if(f.blood)pr.push(`<b>${t('Transfusion','نقل دم')}:</b> ${t('yes','نعم')}`);
     if(f.comp)pr.push(`<b>${t('Complications','مضاعفات')}:</b> ${f.comp==='none'?t('none recorded','لا يوجد'):t('mentioned — read the note','مذكورة — اقرأ التقرير')}`);
     h+=`<h4>${t('Procedure','الإجراء / العملية')}</h4><ul>${pr.map(x=>`<li>${x}</li>`).join('')}</ul>`}
+  if(f.form)h+=formTable(f,t);
   const tl=timeline(f);h+=`<h4>${t('Timeline','التسلسل الزمني')}</h4>`;
   h+=tl.ev.length?`<table>${tl.ev.map(e=>`<tr><td>${t(e[0],e[1])}</td><td dir="ltr">${esc(e[2])}</td></tr>`).join('')}</table>`:`<p class="muted">${t('No dates or times found in the input.','لم تظهر تواريخ أو أوقات في المدخل.')}</p>`;
   if(tl.iss.length)h+=`<ul>${tl.iss.map(x=>`<li><b>${t(...x)}</b></li>`).join('')}</ul>`;
-  const R=records(f);h+=`<h4>${t('Records this case needs','السجلات المطلوبة لهذه الحالة')}</h4><table><tr><th>${t('Record','السجل')}</th><th>${t('In the input','في المدخل')}</th></tr>${R.map(r=>`<tr><td>${t(r.en,r.ar)}</td><td><span class="anS ${r.seen?'ok':'no'}">${r.seen?t('seen','ظاهر'):t('not visible','غير ظاهر')}</span></td></tr>`).join('')}</table>`;
-  const NA=naStd(f);h+=`<h4>${t('Standards that are NA','المعايير غير المنطبقة (NA)')}</h4>`+(NA.length?`<table>${NA.map(x=>`<tr><td>${esc(x.name)}</td><td>${t(x.en,x.ar)} ${x.sure?'':inf}</td></tr>`).join('')}</table>`:`<p class="muted">${t('None found from the input.','لا شيء من المدخل.')}</p>`);
+  const R=records(f);h+=`<h4>${t('Records this case needs','السجلات المطلوبة لهذه الحالة')}</h4><table><tr><th>${t('Record','السجل')}</th><th>${t('In the input','في المدخل')}</th></tr>${R.map(r=>`<tr><td>${t(r.en,r.ar)}</td><td><span class="anS ${r.seen?'ok':r.other?'na':'no'}">${r.seen?(f.form&&r.k==='opn'?t('this screen','هذه الشاشة'):t('seen','ظاهر')):r.other?t('check in its own screen','راجعه في شاشته'):t('not visible','غير ظاهر')}</span></td></tr>`).join('')}</table>`;
+  const NA=naStd(f);h+=`<h4>${t('Standards that are NA','المعايير غير المنطبقة (NA)')}</h4>`+(NA.length?`<table>${NA.map(x=>`<tr><td>${esc(x.name)}</td><td>${t(x.en,x.ar)} ${x.sure?'':inf}</td></tr>`).join('')}</table>`:`<p class="muted">${f.form?t('This screen covers the operation only. Decide NA for the other standards from the rest of the file.','هذه الشاشة تخص العملية فقط. حدد الـ NA لبقية المعايير من باقي الملف.'):t('None found from the input.','لا شيء من المدخل.')}</p>`);
   const chk=[];tl.iss.forEach(x=>chk.push(t(...x)));
-  const miss=R.filter(r=>!r.seen&&['icons','acons','pre','arec','opn','ssc','histo','dth','parto','bt','impl'].includes(r.k));miss.slice(0,4).forEach(r=>chk.push(t(`Find the ${r.en.toLowerCase()} in the file.`,`تأكد من وجود ${r.ar} في الملف.`)));
+  if(f.form){const fm=f.form,rq=fm._req||{};FL.forEach(([k])=>{if(fm[k]===''&&rq[k])chk.push(t(`Required field empty: ${FLN[k][0]}.`,`خانة إجبارية فاضية: ${FLN[k][1]}.`))});
+    if(fm.cosign==='empty')chk.push(t('CoSign By is empty for this operative note — check whether it needs co-signing.','خانة CoSign By فاضية لهذا التقرير — تأكد هل يحتاج توقيع مشترك.'));
+    if(f.histoUnclear)chk.push(t('Could not read the Histopathology Yes/No box — check it on screen.','ما قدرت أقرأ خانة Histopathology (Yes/No) — راجعها في الشاشة.'));
+    if(f.specimen)chk.push(t('Sample sent: the file should have the histopathology report.','العينة أُرسلت: لازم يكون تقرير الأنسجة في الملف.'))}
+  const miss=R.filter(r=>!r.seen&&!r.other&&['icons','acons','pre','arec','opn','ssc','histo','dth','parto','bt','impl'].includes(r.k));miss.slice(0,4).forEach(r=>chk.push(t(`Find the ${r.en.toLowerCase()} in the file.`,`تأكد من وجود ${r.ar} في الملف.`)));
   if(f.kind!=='medical'&&!f.an)chk.push(t('Anaesthesia type is not shown — confirm it from the anaesthesia record.','نوع التخدير غير ظاهر — تأكد منه من سجل التخدير.'));
   if(f.comp==='mentioned')chk.push(t('Complications are mentioned — check they are in the operative note and progress notes.','المضاعفات مذكورة — تأكد أنها موثقة في تقرير العملية والمتابعة.'));
   if(f.short)chk.push(t('Short stay: check whether a progress note is expected under your policy.','إقامة قصيرة: راجع هل البروقرس نوت مطلوب حسب سياستكم.'));
   chk.push(t('Each form signed, dated and timed by the right person (a screenshot cannot show signatures).','كل نموذج موقّع ومؤرخ ومؤقت من الشخص الصحيح (الصورة لا تُظهر التواقيع).'));
-  h+=`<h4>${t('What to check','ما يجب التحقق منه')}</h4><ul>${chk.slice(0,6).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  h+=`<h4>${t('What to check','ما يجب التحقق منه')}</h4><ul>${chk.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   h+=`<p class="anInf" style="margin-top:12px">${t('Read on this PC with audit rules: it finds words and dates in the input, it does not understand free text. "Not visible" means not in this input, not missing from the file.','تحليل على هذا الجهاز بقواعد التدقيق: يلتقط الكلمات والتواريخ من المدخل ولا يفهم النص الحر. "غير ظاهر" تعني غير موجود في هذا المدخل، وليس ناقصاً من الملف بالضرورة.')}</p>`;
   return h}
 
@@ -3432,7 +3530,7 @@ async function runLocal(){let text,label;
     busy(false);if(!text.trim()){out.innerHTML='<p>No text found in the screenshot. Try a sharper or larger screenshot, or use Paste text.</p>';return}
     $n('#anTxt').value=text;$n('#anOcrNote').hidden=false;label=`${pics.length} screenshot${pics.length>1?'s':''} · ${t2('read on this PC','قُرئت على هذا الجهاز')}`}
   else{text=$n('#anTxt').value;if(!text.trim()){toast('Paste the text first.');return}label=$n('#anOcrNote').hidden?t2('Pasted text','نص ملصوق'):t2('Text read from the screenshot (edited)','النص المقروء من الصورة')}
-  const r=analyseText(text);const head=`<div class="anQ" dir="auto">${esc(label)}</div>`;LAST={r,head};setDir();out.innerHTML=head+renderLocal(r);done();$n('#anFollow').hidden=true}
+  const r=analyseText(text,mode==='img'||!$n('#anOcrNote').hidden?FORM:null,mode!=='img');const head=`<div class="anQ" dir="auto">${esc(label)}</div>`;LAST={r,head};setDir();out.innerHTML=head+renderLocal(r);done();$n('#anFollow').hidden=true}
 const t2=(en,ar)=>lang==='ar'?ar:en;
 $n('#anGo').addEventListener('click',async()=>{if(eng!=='claude'||!SAMPLE){await runLocal();return}
   const ask=$n('#anAsk').value.trim(),head=l=>`<div class="anQ">${esc(l)}${ask?' · '+esc(ask):''}</div>`;
@@ -3447,11 +3545,11 @@ async function follow(){const q=$n('#anFq').value.trim();if(!q||!turns.length)re
   turns.push({role:'user',content:t+(lang==='ar'?'\n(Answer in Arabic.)':'\n(Answer in English.)')});await send(turns,SENT_IMGS?{images:SENT_IMGS}:{},out.innerHTML,`<div class="anQ">${esc(q)}</div>`)}
 $n('#anFgo').addEventListener('click',follow);$n('#anFq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();follow()}});
 $n('#anStop').addEventListener('click',()=>ctl&&ctl.abort());
-$n('#anNew').addEventListener('click',()=>{ctl&&ctl.abort();turns=[];pics=[];LAST=null;SENT_IMGS=null;drawAll();$n('#anTxt').value='';$n('#anOcrNote').hidden=true;$n('#anRed').textContent='';$n('#anAsk').value='';setIn('img');
+$n('#anNew').addEventListener('click',()=>{ctl&&ctl.abort();turns=[];pics=[];LAST=null;FORM=null;SENT_IMGS=null;drawAll();$n('#anTxt').value='';$n('#anOcrNote').hidden=true;$n('#anRed').textContent='';$n('#anAsk').value='';setIn('img');
   out.innerHTML='<p class="muted small">The analysis appears here.</p>';['#anCopy','#anNew','#anFollow'].forEach(s=>$n(s).hidden=true)});
 $n('#anCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(out.innerText);toast('Copied.')}catch(e){toast('Could not copy.')}});
 (async()=>{try{if(window.claude&&window.claude.use){const s=await window.claude.use('sample');if(s){SAMPLE=s;try{const l=await s.limits();IMG_OK=!!(l&&l.images)}catch(e){}$n('#anEngBox').hidden=false}}}catch(e){}})();
-window.mrAnalyst={redact,prompt,analyseText,records,naStd,renderLocal,readImages};
+window.mrAnalyst={redact,prompt,analyseText,records,naStd,renderLocal,readImages,textForm,get form(){return FORM}};
 })();
 </script>
 
